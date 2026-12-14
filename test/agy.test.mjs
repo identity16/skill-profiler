@@ -51,3 +51,13 @@ test("--since counts only conversations with activity in the period", async () =
   assert.equal(read({ home }).status.sessions, 2);
 });
 
+test("a read is credited to the name the skill declares, not its folder", async () => {
+  const home = tempHome();
+  const dir = join(home, ".gemini", "skills", "deploy-dir");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "SKILL.md"), "---\nname: deploy\ndescription: x\n---\n");
+  await a.conversation(home, "c1", [a.userInput("hi"), a.toolCall("read_file", { Path: join(dir, "SKILL.md") })]);
+  const stats = collect([read({ home })]);
+  assert.deepEqual(stats.skills.map((s) => s.name), ["deploy"]);
+  assert.deepEqual(stats.neverUsed, []);
+});

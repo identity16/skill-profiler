@@ -77,7 +77,16 @@ function skillsRead(tool, args, home) {
     tool === "read_file" && parsed.Path ? [parsed.Path]
     : tool === "run_command" && parsed.CommandLine ? readTargets(parsed.CommandLine, parsed.Cwd ?? "/", home)
     : [];
-  return paths.filter(isSkillDoc).map((path) => basename(dirname(path)));
+  return paths.filter(isSkillDoc).map(declaredName);
+}
+
+// The name in the skill's frontmatter, as installed() reports it; the folder name if unreadable.
+function declaredName(doc) {
+  let declared;
+  try {
+    declared = readFileSync(doc, "utf8").match(/^name:\s*(.+)$/m)?.[1]?.trim();
+  } catch {}
+  return declared || basename(dirname(doc));
 }
 
 function isSkillDoc(path) {
@@ -94,9 +103,7 @@ function installed(home) {
     } catch {}
     for (const entry of entries) {
       const doc = join(dir, entry.name, "SKILL.md");
-      if (!existsSync(doc)) continue;
-      const declared = readFileSync(doc, "utf8").match(/^name:\s*(.+)$/m)?.[1]?.trim();
-      names.add(declared || entry.name);
+      if (existsSync(doc)) names.add(declaredName(doc));
     }
   }
   return names;
