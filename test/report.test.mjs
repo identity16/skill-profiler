@@ -22,3 +22,8 @@ test("JSON keeps the caller as user or model", () => {
   assert.deepEqual(parsed.skills[0].uses.claude, { user: 1, model: 9 });
   assert.equal(parsed.since, null);
 });
+
+test("a single session reads as singular", () => {
+  const one = { ...stats, sources: [{ agent: "claude", state: "ok", sessions: 1 }] };
+  assert.equal(table(one, { agents: ["claude"] }).split("\n").at(-1), "sources: claude 1 session");
+});

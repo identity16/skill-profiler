@@ -35,7 +35,7 @@ export function table({ skills, neverUsed, sources }, { agents }) {
     "sources: " +
       sources
         .map(({ agent, state, sessions }) =>
-          state === "ok" ? `${LABELS[agent]} ${sessions} sessions` : `${LABELS[agent]} ${STATE[state]}`,
+          state === "ok" ? `${LABELS[agent]} ${sessions} session${sessions === 1 ? "" : "s"}` : `${LABELS[agent]} ${STATE[state]}`,
         )
         .join(" · "),
   );
