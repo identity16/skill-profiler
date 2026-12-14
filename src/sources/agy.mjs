@@ -30,7 +30,7 @@ export function read({ home, since }) {
   let recognized = 0;
   const active = new Set(); // conversations with activity in the period
 
-  const scratch = mkdtempSync(join(tmpdir(), "skillstats-"));
+  const scratch = mkdtempSync(join(tmpdir(), "skill-profiler-"));
   for (const name of databases) {
     let db;
     try {

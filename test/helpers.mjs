@@ -6,7 +6,7 @@ const homes = [];
 process.on("exit", () => homes.forEach((home) => rmSync(home, { recursive: true, force: true })));
 
 export function tempHome() {
-  const home = mkdtempSync(join(tmpdir(), "skillstats-test-"));
+  const home = mkdtempSync(join(tmpdir(), "skill-profiler-test-"));
   homes.push(home);
   return home;
 }
@@ -16,7 +16,7 @@ export function writeJsonl(path, entries) {
   writeFileSync(path, entries.map((e) => JSON.stringify(e)).join("\n") + "\n");
 }
 
-// Claude Code transcript entries, shaped like the real ones in the fields skillstats reads.
+// Claude Code transcript entries, shaped like the real ones in the fields skill-profiler reads.
 let n = 0;
 export const claude = {
   prompt: (text, at = "2026-01-10T10:00:00Z") => ({

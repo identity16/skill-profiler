@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="300" viewBox="0 0 820 300" role="img" aria-label="How skillstats works: it reads the records Claude Code, Codex, and Antigravity CLI already keep, decides per turn whether you or the model called each skill, and prints one table">
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="300" viewBox="0 0 820 300" role="img" aria-label="How skill-profiler works: it reads the records Claude Code, Codex, and Antigravity CLI already keep, decides per turn whether you or the model called each skill, and prints one table">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/>

@@ -1,12 +1,12 @@
-# skillstats
+# skill-profiler
 
 English | [한국어](./README.ko.md)
 
 > Which agent skills do you actually use, and did you call them or did the model?
 
-You install skills by the dozen. Some you call every day, some the model picks up on its own, and some never run at all. skillstats reads the session records Claude Code, Codex, and Antigravity CLI already keep on disk, and shows each skill's use: per agent, split by who called it.
+You install skills by the dozen. Some you call every day, some the model picks up on its own, and some never run at all. skill-profiler reads the session records Claude Code, Codex, and Antigravity CLI already keep on disk, and shows each skill's use: per agent, split by who called it.
 
-<p align="center"><img src="docs/screenshot.svg" alt="skillstats output: a table of skills with 'you' and 'model' call counts per agent, the last use, the skills never used, and the sources read" width="640"></p>
+<p align="center"><img src="docs/screenshot.svg" alt="skill-profiler output: a table of skills with 'you' and 'model' call counts per agent, the last use, the skills never used, and the sources read" width="640"></p>
 
 ## Highlights
 
@@ -21,18 +21,18 @@ You install skills by the dozen. Some you call every day, some the model picks u
 Requires Node.js 22.13 or later.
 
 ```sh
-npx github:identity16/skillstats
+npx skill-profiler
 ```
 
 ```sh
-npx github:identity16/skillstats --since 30d          # only the last 30 days (also 12w, or 2026-01-31)
-npx github:identity16/skillstats --agent claude,codex # only these agents
-npx github:identity16/skillstats --json               # the same content, for other tools
+npx skill-profiler --since 30d          # only the last 30 days (also 12w, or 2026-01-31)
+npx skill-profiler --agent claude,codex # only these agents
+npx skill-profiler --json               # the same content, for other tools
 ```
 
 ## Core concepts
 
-A skill passes through four stages. skillstats counts the third.
+A skill passes through four stages. skill-profiler counts the third.
 
 ```
 installed ──▶ listed ──▶ loaded ──▶ followed
@@ -43,7 +43,7 @@ installed ──▶ listed ──▶ loaded ──▶ followed
 
 - **Installed** — the skill's folder sits where an agent looks.
 - **Listed** — the agent shows the model the skill's name and description. That is all the model sees until the skill loads.
-- **Loaded** — the full instructions enter the conversation, because you named the skill or the model chose it from the list. **This is a "use" in skillstats.**
+- **Loaded** — the full instructions enter the conversation, because you named the skill or the model chose it from the list. **This is a "use" in skill-profiler.**
 - **Followed** — the agent acts on the instructions: runs its steps, its scripts, reads its other files. Not counted: records show it unevenly, and a skill without scripts leaves no trace of it.
 
 Listed but never loaded: the skill isn't needed, or its description never fires. Loaded only by you: the description doesn't fire on its own. Whether a loaded skill *helped* is beyond what any record shows.
@@ -55,7 +55,7 @@ Listed but never loaded: the skill isn't needed, or its description never fires.
 - **You** — the agent recorded that you named the skill: Claude Code's slash command, Codex's `$name` mention, Antigravity's skill request.
 - **The model** — the agent loaded the skill without being asked: Claude Code's `Skill` tool call, or a read of the skill's `SKILL.md` in Codex and Antigravity.
 - **One use per turn.** The same skill twice in one turn counts once, and a call by you absorbs the model's load that follows it.
-- **Unknown is not zero.** A source that is missing or in a format skillstats doesn't recognize is reported as such on the `sources` line, never as zero uses.
+- **Unknown is not zero.** A source that is missing or in a format skill-profiler doesn't recognize is reported as such on the `sources` line, never as zero uses.
 - **Installed skills** come from the skill list each session recorded, so a skill counts as installed exactly when an agent offered it.
 
 The full design, including the alternatives that were rejected, is in [ARCHITECTURE.md](./ARCHITECTURE.md).
@@ -70,9 +70,9 @@ The full design, including the alternatives that were rejected, is in [ARCHITECT
 
 ✅ the agent's own record · ⚠️ not fully supported — see the note below
 
-- **Codex, called by the model** — Codex decides this itself but writes its decision only to OpenTelemetry, never to disk. skillstats counts commands that read a listed `SKILL.md` (`cat`, `head`, `sed`, …). Checked against Codex's own detector over real sessions, it counted every skill read Codex counted, plus reads Codex's parser misses (commands joined by `;`, several files in one `cat`, `~` paths). Codex also counts running a script from a skill's `scripts/` directory; skillstats doesn't, because that is following a skill, not loading it. See [ARCHITECTURE.md](./ARCHITECTURE.md#codex).
-- **Antigravity CLI, called by the model** — the CLI records no such decision at all. skillstats counts reads of a `SKILL.md` inside `skills/<name>/`.
-- **Antigravity CLI, installed skills** — the CLI records no list of available skills. skillstats scans the skill directories on disk now, so skills removed since, and workspace skills, are missing.
+- **Codex, called by the model** — Codex decides this itself but writes its decision only to OpenTelemetry, never to disk. skill-profiler counts commands that read a listed `SKILL.md` (`cat`, `head`, `sed`, …). Checked against Codex's own detector over real sessions, it counted every skill read Codex counted, plus reads Codex's parser misses (commands joined by `;`, several files in one `cat`, `~` paths). Codex also counts running a script from a skill's `scripts/` directory; skill-profiler doesn't, because that is following a skill, not loading it. See [ARCHITECTURE.md](./ARCHITECTURE.md#codex).
+- **Antigravity CLI, called by the model** — the CLI records no such decision at all. skill-profiler counts reads of a `SKILL.md` inside `skills/<name>/`.
+- **Antigravity CLI, installed skills** — the CLI records no list of available skills. skill-profiler scans the skill directories on disk now, so skills removed since, and workspace skills, are missing.
 
 Not supported: other agents, and Antigravity's IDE app (it stores conversations elsewhere).
 
@@ -109,7 +109,7 @@ sources: claude 1 session · codex 1 session · agy 1 session
 
 ## When not to use it
 
-- **To judge whether a skill helps.** skillstats counts use, not quality. A skill that runs often can still make results worse.
+- **To judge whether a skill helps.** skill-profiler counts use, not quality. A skill that runs often can still make results worse.
 - **For history the agent already deleted.** It reads only what is on disk. Agents that prune old sessions take their history with them.
 - **For other agents.** Only the three above are read. A new record format shows up as `format not recognized`, not as wrong numbers.
 

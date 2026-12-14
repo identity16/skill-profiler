@@ -1,4 +1,4 @@
-# identity16/skillstats
+# identity16/skill-profiler
 
 A CLI that measures which agent skills are actually used — who invoked each one (the user or the model), in which agent, and when — from the records the agents already keep on disk.
 
@@ -28,4 +28,4 @@ Every change to behavior starts with a test, so each counting rule is pinned dow
 - **Bugs start as a failing test.** A bug found in real records is first reduced to a synthetic fixture that reproduces it (invariant 5: no real data in tests), then fixed.
 - **Test and change share one commit**, and every commit passes `npm test`, so history stays bisectable.
 - **Test through public surfaces** — a source's `read()`, `collect()`, the report functions, or the CLI — not private helpers, so tests survive refactors.
-- **New record formats need a fixture** in `test/helpers.mjs` shaped like the real entries in the fields skillstats reads, and nothing more.
+- **New record formats need a fixture** in `test/helpers.mjs` shaped like the real entries in the fields skill-profiler reads, and nothing more.

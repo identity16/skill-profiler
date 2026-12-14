@@ -1,11 +1,11 @@
 {
-  "name": "skillstats",
+  "name": "skill-profiler",
   "version": "0.1.2",
   "description": "Measure which agent skills you actually use, across Claude Code, Codex, and Antigravity CLI",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "skillstats": "bin/skillstats.mjs"
+    "skill-profiler": "bin/skill-profiler.mjs"
   },
   "files": [
     "bin",
@@ -19,6 +19,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/identity16/skillstats.git"
+    "url": "git+https://github.com/identity16/skill-profiler.git"
   }
 }

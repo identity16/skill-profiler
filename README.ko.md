@@ -1,12 +1,12 @@
-# skillstats
+# skill-profiler
 
 [English](./README.md) | 한국어
 
 > 내가 실제로 쓰는 에이전트 스킬은 무엇이고, 그걸 부른 건 나였나 모델이었나?
 
-스킬은 수십 개씩 설치됩니다. 매일 직접 부르는 것도, 모델이 알아서 불러오는 것도, 한 번도 실행되지 않는 것도 있습니다. skillstats는 Claude Code, Codex, Antigravity CLI가 이미 디스크에 남기는 세션 기록을 읽어, 스킬마다 사용 내역을 에이전트별·호출 주체별로 보여 줍니다.
+스킬은 수십 개씩 설치됩니다. 매일 직접 부르는 것도, 모델이 알아서 불러오는 것도, 한 번도 실행되지 않는 것도 있습니다. skill-profiler는 Claude Code, Codex, Antigravity CLI가 이미 디스크에 남기는 세션 기록을 읽어, 스킬마다 사용 내역을 에이전트별·호출 주체별로 보여 줍니다.
 
-<p align="center"><img src="docs/screenshot.svg" alt="skillstats 출력: 스킬마다 에이전트별 'you'와 'model' 호출 수, 마지막 사용일, 한 번도 쓰지 않은 스킬, 읽은 소스를 보여 주는 표" width="640"></p>
+<p align="center"><img src="docs/screenshot.svg" alt="skill-profiler 출력: 스킬마다 에이전트별 'you'와 'model' 호출 수, 마지막 사용일, 한 번도 쓰지 않은 스킬, 읽은 소스를 보여 주는 표" width="640"></p>
 
 ## 특징
 
@@ -21,18 +21,18 @@
 Node.js 22.13 이상이 필요합니다.
 
 ```sh
-npx github:identity16/skillstats
+npx skill-profiler
 ```
 
 ```sh
-npx github:identity16/skillstats --since 30d          # 최근 30일만 (12w, 2026-01-31도 가능)
-npx github:identity16/skillstats --agent claude,codex # 이 에이전트만
-npx github:identity16/skillstats --json               # 같은 내용을 다른 도구용으로
+npx skill-profiler --since 30d          # 최근 30일만 (12w, 2026-01-31도 가능)
+npx skill-profiler --agent claude,codex # 이 에이전트만
+npx skill-profiler --json               # 같은 내용을 다른 도구용으로
 ```
 
 ## 핵심 개념
 
-스킬은 네 단계를 거칩니다. skillstats가 세는 것은 세 번째입니다.
+스킬은 네 단계를 거칩니다. skill-profiler가 세는 것은 세 번째입니다.
 
 ```
 installed ──▶ listed ──▶ loaded ──▶ followed
@@ -43,7 +43,7 @@ installed ──▶ listed ──▶ loaded ──▶ followed
 
 - **설치됨(installed)** — 에이전트가 스킬을 찾는 곳에 스킬 폴더가 있습니다.
 - **목록에 오름(listed)** — 에이전트가 모델에게 스킬 이름과 description을 보여 줍니다. 스킬이 로드되기 전까지 모델이 보는 건 이것뿐입니다.
-- **로드됨(loaded)** — 내가 스킬 이름을 불렀거나 모델이 목록에서 골라서, 전체 지시문이 대화에 들어옵니다. **skillstats에서 「사용」은 이것입니다.**
+- **로드됨(loaded)** — 내가 스킬 이름을 불렀거나 모델이 목록에서 골라서, 전체 지시문이 대화에 들어옵니다. **skill-profiler에서 「사용」은 이것입니다.**
 - **따름(followed)** — 에이전트가 지시대로 움직입니다: 절차를 밟고, 스크립트를 돌리고, 스킬의 다른 파일을 읽습니다. 세지 않습니다: 기록에 고르게 남지 않고, 스크립트 없는 스킬은 흔적이 없습니다.
 
 목록에만 오르고 로드된 적 없으면 필요 없는 스킬이거나 description이 발동하지 않는 것입니다. 나만 로드했다면 description이 스스로는 발동하지 않는 것입니다. 로드된 스킬이 *도움이 됐는지*는 어떤 기록으로도 알 수 없습니다.
@@ -55,7 +55,7 @@ installed ──▶ listed ──▶ loaded ──▶ followed
 - **나** — 내가 스킬 이름을 불렀다는 에이전트의 기록: Claude Code의 slash command, Codex의 `$name` 언급, Antigravity의 스킬 요청.
 - **모델** — 요청 없이 에이전트가 스킬을 로드한 기록: Claude Code의 `Skill` 도구 호출, Codex·Antigravity에서 스킬의 `SKILL.md`를 읽은 것.
 - **턴당 한 번.** 한 턴에서 같은 스킬은 한 번만 세고, 내가 부른 뒤 이어지는 모델의 로드는 내 호출에 흡수됩니다.
-- **알 수 없음은 0이 아닙니다.** 소스가 없거나 skillstats가 모르는 형식이면 `sources` 줄에 그 사실을 적고, 사용 0회로 세지 않습니다.
+- **알 수 없음은 0이 아닙니다.** 소스가 없거나 skill-profiler가 모르는 형식이면 `sources` 줄에 그 사실을 적고, 사용 0회로 세지 않습니다.
 - **설치된 스킬**은 세션마다 기록된 스킬 목록에서 가져오므로, 에이전트가 제공했던 스킬이 곧 설치된 스킬입니다.
 
 기각한 대안을 포함한 전체 설계는 [ARCHITECTURE.md](./ARCHITECTURE.md)에 있습니다.
@@ -70,9 +70,9 @@ installed ──▶ listed ──▶ loaded ──▶ followed
 
 ✅ 에이전트 자신의 기록 · ⚠️ 완전히 지원하지 못함 — 아래 설명 참고
 
-- **Codex, 모델이 부름** — Codex는 이 판정을 직접 하지만 OpenTelemetry로만 내보내고 디스크에는 남기지 않습니다. skillstats는 목록에 있는 `SKILL.md`를 읽은 명령(`cat`, `head`, `sed`, …)을 셉니다. 실제 세션에서 Codex 자체 판정기와 대조한 결과, Codex가 센 스킬 읽기는 모두 셌고, Codex의 파서가 놓치는 읽기(`;`로 이은 명령, `cat` 하나에 여러 파일, `~` 경로)도 셉니다. Codex는 스킬의 `scripts/` 디렉터리에 있는 스크립트 실행도 세지만, skillstats는 세지 않습니다. 그건 스킬을 로드한 게 아니라 따른 것이기 때문입니다. [ARCHITECTURE.md](./ARCHITECTURE.md#codex) 참고.
-- **Antigravity CLI, 모델이 부름** — CLI가 이 판정을 아예 기록하지 않습니다. skillstats는 `skills/<name>/` 안의 `SKILL.md`를 읽은 것을 셉니다.
-- **Antigravity CLI, 설치된 스킬** — CLI가 쓸 수 있는 스킬 목록을 기록하지 않습니다. skillstats는 지금 디스크의 스킬 디렉터리를 스캔하므로, 그 사이 지운 스킬과 워크스페이스 스킬은 빠집니다.
+- **Codex, 모델이 부름** — Codex는 이 판정을 직접 하지만 OpenTelemetry로만 내보내고 디스크에는 남기지 않습니다. skill-profiler는 목록에 있는 `SKILL.md`를 읽은 명령(`cat`, `head`, `sed`, …)을 셉니다. 실제 세션에서 Codex 자체 판정기와 대조한 결과, Codex가 센 스킬 읽기는 모두 셌고, Codex의 파서가 놓치는 읽기(`;`로 이은 명령, `cat` 하나에 여러 파일, `~` 경로)도 셉니다. Codex는 스킬의 `scripts/` 디렉터리에 있는 스크립트 실행도 세지만, skill-profiler는 세지 않습니다. 그건 스킬을 로드한 게 아니라 따른 것이기 때문입니다. [ARCHITECTURE.md](./ARCHITECTURE.md#codex) 참고.
+- **Antigravity CLI, 모델이 부름** — CLI가 이 판정을 아예 기록하지 않습니다. skill-profiler는 `skills/<name>/` 안의 `SKILL.md`를 읽은 것을 셉니다.
+- **Antigravity CLI, 설치된 스킬** — CLI가 쓸 수 있는 스킬 목록을 기록하지 않습니다. skill-profiler는 지금 디스크의 스킬 디렉터리를 스캔하므로, 그 사이 지운 스킬과 워크스페이스 스킬은 빠집니다.
 
 지원하지 않음: 그 밖의 에이전트, Antigravity IDE 앱(대화를 다른 곳에 저장).
 
@@ -109,7 +109,7 @@ sources: claude 1 session · codex 1 session · agy 1 session
 
 ## 이럴 땐 맞지 않습니다
 
-- **스킬이 도움이 되는지 판단할 때.** skillstats는 사용을 셀 뿐 품질을 재지 않습니다. 자주 실행되는 스킬이 결과를 나쁘게 만들 수도 있습니다.
+- **스킬이 도움이 되는지 판단할 때.** skill-profiler는 사용을 셀 뿐 품질을 재지 않습니다. 자주 실행되는 스킬이 결과를 나쁘게 만들 수도 있습니다.
 - **에이전트가 이미 지운 기록.** 디스크에 있는 것만 읽습니다. 오래된 세션을 정리하는 에이전트라면 그 기록도 함께 사라집니다.
 - **그 밖의 에이전트.** 위 세 가지만 읽습니다. 새 기록 형식은 틀린 숫자가 아니라 `format not recognized`로 나타납니다.
 

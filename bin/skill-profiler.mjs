@@ -9,7 +9,7 @@ import { json, table } from "../src/report.mjs";
 
 const SOURCES = { claude, codex, agy };
 
-const usage = `Usage: skillstats [--since 30d] [--agent ${Object.keys(SOURCES).join(",")}] [--json]
+const usage = `Usage: skill-profiler [--since 30d] [--agent ${Object.keys(SOURCES).join(",")}] [--json]
 
 Counts which agent skills were used, who called each (you or the model),
 and which installed skills were never used, from the agents' own records.
@@ -40,7 +40,7 @@ const agents = options.agent ? options.agent.split(",").map((a) => a.trim()) : O
 for (const agent of agents) if (!SOURCES[agent]) fail(`unknown agent "${agent}"`);
 const since = options.since ? parseSince(options.since) : "";
 
-const home = process.env.SKILLSTATS_HOME || homedir();
+const home = process.env.SKILL_PROFILER_HOME || homedir();
 const results = agents.map((agent) => SOURCES[agent].read({ home, since }));
 const stats = collect(results);
 console.log(options.json ? json(stats, { agents, since }) : table(stats, { agents }));
@@ -57,6 +57,6 @@ function parseSince(value) {
 }
 
 function fail(message) {
-  console.error(`skillstats: ${message}\n\n${usage}`);
+  console.error(`skill-profiler: ${message}\n\n${usage}`);
   process.exit(2);
 }

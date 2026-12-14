@@ -1,6 +1,6 @@
 # Architecture
 
-skillstats answers one question: **which agent skills are actually used?** For each skill it reports who invoked it (the user or the model), in which agent, and when — and which installed skills have no recorded use at all. That answer is what lets someone decide which skills to keep, rewrite, or retire.
+skill-profiler answers one question: **which agent skills are actually used?** For each skill it reports who invoked it (the user or the model), in which agent, and when — and which installed skills have no recorded use at all. That answer is what lets someone decide which skills to keep, rewrite, or retire.
 
 All parts below are decided. A part that rests on a substitute rule rather than an agent's own record is marked ⚠️ here and in the README's support table.
 
@@ -13,7 +13,7 @@ All parts below are decided. A part that rests on a substitute rule rather than 
 
 ## Core concepts (decided)
 
-A skill passes through four stages. skillstats counts the third.
+A skill passes through four stages. skill-profiler counts the third.
 
 ```
 installed ──▶ listed ──▶ loaded ──▶ followed
@@ -23,8 +23,8 @@ installed ──▶ listed ──▶ loaded ──▶ followed
 ```
 
 - **Installed** — the skill's folder sits where an agent looks for skills.
-- **Listed** — the agent puts the skill's name and description into a session. This is all the model sees until the skill loads, and it is what skillstats treats as installed: a skill an agent offered.
-- **Loaded** — the skill's full instructions enter a turn, because the user named it or the model chose it from the listing. This is the event skillstats counts; in its output, a *use* is a load.
+- **Listed** — the agent puts the skill's name and description into a session. This is all the model sees until the skill loads, and it is what skill-profiler treats as installed: a skill an agent offered.
+- **Loaded** — the skill's full instructions enter a turn, because the user named it or the model chose it from the listing. This is the event skill-profiler counts; in its output, a *use* is a load.
 - **Followed** — the agent acts on the instructions: follows the steps, runs a bundled script, reads the skill's other files. Not counted. Records show it unevenly — a skill without scripts leaves no trace of being followed — and a script run in a later turn belongs to an earlier load.
 
 What the stages tell apart: listed but never loaded means the skill is not needed or its description never fires; loaded only by the user means the description does not fire on its own. Whether a loaded skill helped is outside what records can show.
@@ -63,7 +63,7 @@ Each source module knows one agent's storage and emits common records plus a sta
 - **Where** — `~/.codex/sessions/**/*.jsonl` and `~/.codex/archived_sessions/`.
 - **User** — a `<skill><name>X</name>…</skill>` block Codex injects into the user message when a skill is mentioned.
 - **Model** ⚠️ — Codex does judge implicit use (`detect_implicit_skill_invocation_for_command`), but emits that judgment only as an OpenTelemetry event (`codex.skill_invocation`), never to disk. Post hoc, the substitute rule reads the commands Codex ran — `CommandExecution` items, or `exec_command` calls in older sessions — with their working directory, and counts a read command (`cat`, `head`, `tail`, `sed`, `nl`, `less`, `more`, `bat`) whose file argument resolves to the `SKILL.md` of a skill listed for that session.
-- **Agreement** — measured against Codex's own function at `rust-v0.173.0`, over 8,411 real commands (harness in `dev/codex-agreement/`). Of 281 commands either side counted, both picked the same skill in 118, only this rule in 162, only Codex in 1, and none disagreed on which skill. Every command only this rule counted is a real read Codex's parser does not follow: commands joined by `;` or a newline (140), one read command naming several files (13), and `~` paths (9). The one command only Codex counted ran a script under a skill's `scripts/` directory: Codex counts following a skill as invoking it, while skillstats counts loads only (see Core concepts). So the rule counts every load Codex's detector counts, plus reads the detector misses.
+- **Agreement** — measured against Codex's own function at `rust-v0.173.0`, over 8,411 real commands (harness in `dev/codex-agreement/`). Of 281 commands either side counted, both picked the same skill in 118, only this rule in 162, only Codex in 1, and none disagreed on which skill. Every command only this rule counted is a real read Codex's parser does not follow: commands joined by `;` or a newline (140), one read command naming several files (13), and `~` paths (9). The one command only Codex counted ran a script under a skill's `scripts/` directory: Codex counts following a skill as invoking it, while skill-profiler counts loads only (see Core concepts). So the rule counts every load Codex's detector counts, plus reads the detector misses.
 - **Re-checking** — the harness pins a Codex release tag; re-run it when Codex changes its detector.
 
 ### Antigravity CLI
@@ -84,7 +84,7 @@ Needed twice: to resolve a `SKILL.md` path to a skill name, and to list installe
 ## CLI
 
 ```
-npx skillstats [--since 30d] [--agent claude,codex,agy] [--json]
+npx skill-profiler [--since 30d] [--agent claude,codex,agy] [--json]
 
                  claude        codex         agy
 called by  →     you  model    you  model    you  model   last used

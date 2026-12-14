@@ -8,7 +8,7 @@ import { jsonLines, walk } from "../../src/files.mjs";
 import { commandRun, listedSkills } from "../../src/sources/codex.mjs";
 import { canonical, readTargets } from "../../src/readrule.mjs";
 
-const home = process.env.SKILLSTATS_HOME || homedir();
+const home = process.env.SKILL_PROFILER_HOME || homedir();
 for (const dir of ["sessions", "archived_sessions"]) {
   for (const file of walk(join(home, ".codex", dir), (name) => name.endsWith(".jsonl"))) {
     let cwd = "";

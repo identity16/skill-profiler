@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { claude as c, tempHome, writeJsonl } from "./helpers.mjs";
 
-const bin = new URL("../bin/skillstats.mjs", import.meta.url).pathname;
-const run = (home, ...args) => spawnSync(process.execPath, [bin, ...args], { env: { ...process.env, SKILLSTATS_HOME: home }, encoding: "utf8" });
+const bin = new URL("../bin/skill-profiler.mjs", import.meta.url).pathname;
+const run = (home, ...args) => spawnSync(process.execPath, [bin, ...args], { env: { ...process.env, SKILL_PROFILER_HOME: home }, encoding: "utf8" });
 
 const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
 
@@ -45,5 +45,5 @@ test("--agent limits the report to the named agents and rejects unknown ones", (
 test("--help prints usage and exits cleanly", () => {
   const out = run(tempHome(), "--help");
   assert.equal(out.status, 0);
-  assert.match(out.stdout, /^Usage: skillstats/);
+  assert.match(out.stdout, /^Usage: skill-profiler/);
 });

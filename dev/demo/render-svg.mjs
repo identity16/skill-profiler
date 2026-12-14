@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Renders skillstats' text output (stdin) as a terminal-style SVG for the README.
-// Usage: SKILLSTATS_HOME=<demo home> node bin/skillstats.mjs | node dev/demo/render-svg.mjs > docs/screenshot.svg
+// Renders skill-profiler's text output (stdin) as a terminal-style SVG for the README.
+// Usage: SKILL_PROFILER_HOME=<demo home> node bin/skill-profiler.mjs | node dev/demo/render-svg.mjs > docs/screenshot.svg
 import { readFileSync } from "node:fs";
 
-const lines = ["$ skillstats", "", ...readFileSync(0, "utf8").trimEnd().split("\n")];
+const lines = ["$ skill-profiler", "", ...readFileSync(0, "utf8").trimEnd().split("\n")];
 const CHAR = 8.4, LINE = 21, PAD = 22, TOP = 46;
 const width = Math.ceil(Math.max(...lines.map((l) => l.length)) * CHAR + PAD * 2);
 const height = TOP + lines.length * LINE + PAD;
@@ -24,7 +24,7 @@ const colored = (line, i) => {
 const body = lines
   .map((line, i) => `<text x="${PAD}" y="${TOP + i * LINE}" xml:space="preserve">${colored(line, i)}</text>`)
   .join("\n  ");
-console.log(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="skillstats output: a table of skills with how often you and the model called each, per agent">
+console.log(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="skill-profiler output: a table of skills with how often you and the model called each, per agent">
   <rect width="100%" height="100%" rx="10" fill="#0d1117"/>
   <circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
