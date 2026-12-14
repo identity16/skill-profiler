@@ -2,23 +2,20 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { jsonLines, walk } from "../files.mjs";
+import { mapFiles } from "../parallel.mjs";
 
 const SKILL_BODY = "Base directory for this skill:";
 const LAUNCHED = "Launching skill:";
 
 export const agent = "claude";
 
-export function read({ home, since, progress = () => {} }) {
+export async function read({ home, since, progress = () => {} }) {
   const root = join(home, ".claude", "projects");
   if (!existsSync(root)) return { agent, status: { state: "missing", sessions: 0 }, uses: [], available: new Set() };
 
   const list = [...walk(root, (name) => name.endsWith(".jsonl"))];
   progress(0, list.length);
-  const transcripts = list.map((file, i) => {
-    const records = summarize(file);
-    progress(i + 1, list.length);
-    return records;
-  });
+  const transcripts = await mapFiles(list, import.meta.url, "summarize", (done) => progress(done, list.length));
   return replay(transcripts, since);
 }
 

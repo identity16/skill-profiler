@@ -41,7 +41,8 @@ for (const agent of agents) if (!SOURCES[agent]) fail(`unknown agent "${agent}"`
 const since = options.since ? parseSince(options.since) : "";
 
 const home = process.env.SKILL_PROFILER_HOME || homedir();
-const results = agents.map((agent) => SOURCES[agent].read({ home, since, progress: progressLine(agent) }));
+const results = [];
+for (const agent of agents) results.push(await SOURCES[agent].read({ home, since, progress: progressLine(agent) }));
 if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");
 const stats = collect(results);
 console.log(options.json ? json(stats, { agents, since }) : table(stats, { agents }));
