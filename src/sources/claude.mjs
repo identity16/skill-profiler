@@ -12,74 +12,94 @@ export function read({ home, since, progress = () => {} }) {
   const root = join(home, ".claude", "projects");
   if (!existsSync(root)) return { agent, status: { state: "missing", sessions: 0 }, uses: [], available: new Set() };
 
+  const list = [...walk(root, (name) => name.endsWith(".jsonl"))];
+  progress(0, list.length);
+  const transcripts = list.map((file, i) => {
+    const records = summarize(file);
+    progress(i + 1, list.length);
+    return records;
+  });
+  return replay(transcripts, since);
+}
+
+// What one transcript says that counting needs, in order: one small record per entry.
+// Reading and parsing is the slow part; this keeps it apart from the order-dependent replay.
+export function summarize(file) {
+  const records = [];
+  for (const entry of jsonLines(file)) {
+    if (typeof entry.uuid !== "string" || typeof entry.type !== "string") continue;
+    const record = { uuid: entry.uuid, session: entry.sessionId, time: entry.timestamp ?? "" };
+    const content = entry.message?.content;
+    if (entry.type === "attachment" && entry.attachment?.type === "skill_listing") {
+      record.listing = listedSkills(entry.attachment.content);
+    } else if (startsTurn(entry)) {
+      record.startsTurn = true;
+      record.command = commandName(entry);
+    } else if (entry.type === "user" && entry.isMeta && text(content).startsWith(SKILL_BODY)) {
+      record.skillBody = true;
+    } else if (entry.type === "assistant") {
+      record.skillCalls = (Array.isArray(content) ? content : [])
+        .filter((part) => part?.type === "tool_use" && part.name === "Skill" && part.input?.skill)
+        .map((part) => [part.id, String(part.input.skill)]);
+    } else if (entry.type === "user" && Array.isArray(content)) {
+      record.launched = content
+        .filter((part) => part?.type === "tool_result" && text(part.content).startsWith(LAUNCHED))
+        .map((part) => part.tool_use_id);
+    }
+    records.push(record);
+  }
+  return records;
+}
+
+// Transcripts in reading order, each a list of summarize() records.
+function replay(transcripts, since) {
   const uses = [];
   const available = new Set();
   const sessions = new Set();
   const seen = new Set(); // resumed and forked sessions copy earlier entries into new files
   let recognized = 0;
-  let files = 0;
 
-  const list = [...walk(root, (name) => name.endsWith(".jsonl"))];
-  progress(0, list.length);
-  for (const file of list) {
-    files++;
+  for (const records of transcripts) {
     let turn = null;
     let command = null; // a slash command waiting for the skill body that proves it was a skill
     const skillCalls = new Map(); // tool_use id -> skill name
 
-    for (const entry of jsonLines(file)) {
-      if (typeof entry.uuid !== "string" || typeof entry.type !== "string") continue;
+    for (const record of records) {
       recognized++;
-      if (seen.has(entry.uuid)) {
-        if (startsTurn(entry)) ({ turn, command } = { turn: entry.uuid, command: commandName(entry) });
+      if (seen.has(record.uuid)) {
+        if (record.startsTurn) ({ turn, command } = { turn: record.uuid, command: record.command });
         continue;
       }
-      seen.add(entry.uuid);
-      const time = entry.timestamp ?? "";
-      if (entry.sessionId && !(since && time && time < since)) sessions.add(entry.sessionId);
+      seen.add(record.uuid);
+      const { time } = record;
+      const before = Boolean(since && time && time < since);
+      if (record.session && !before) sessions.add(record.session);
 
-      if (entry.type === "attachment" && entry.attachment?.type === "skill_listing") {
-        if (since && time && time < since) continue;
-        for (const name of listedSkills(entry.attachment.content)) available.add(name);
+      if (record.listing) {
+        if (!before) for (const name of record.listing) available.add(name);
         continue;
       }
-      if (startsTurn(entry)) {
-        turn = entry.uuid;
-        command = commandName(entry);
+      if (record.startsTurn) {
+        turn = record.uuid;
+        command = record.command;
         continue;
       }
-      if (since && time && time < since) continue;
+      if (before) continue;
 
-      const content = entry.message?.content;
-      if (entry.type === "user" && entry.isMeta && text(content).startsWith(SKILL_BODY)) {
+      if (record.skillBody) {
         if (command && turn) uses.push({ skill: command, caller: "user", turn, time });
         command = null;
-        continue;
-      }
-      if (entry.type === "assistant") {
+      } else if (record.skillCalls) {
         // A skill's body arrives before the model replies; one arriving later belongs to a Skill call.
         command = null;
-        if (!Array.isArray(content)) continue;
-        for (const part of content) {
-          if (part?.type === "tool_use" && part.name === "Skill" && part.input?.skill) {
-            skillCalls.set(part.id, String(part.input.skill));
-          }
-        }
-        continue;
-      }
-      if (entry.type === "user" && Array.isArray(content)) {
-        for (const part of content) {
-          if (part?.type !== "tool_result" || !skillCalls.has(part.tool_use_id)) continue;
-          if (text(part.content).startsWith(LAUNCHED) && turn) {
-            uses.push({ skill: skillCalls.get(part.tool_use_id), caller: "model", turn, time });
-          }
-        }
+        for (const [id, skill] of record.skillCalls) skillCalls.set(id, skill);
+      } else if (record.launched && turn) {
+        for (const id of record.launched) if (skillCalls.has(id)) uses.push({ skill: skillCalls.get(id), caller: "model", turn, time });
       }
     }
-    progress(files, list.length);
   }
 
-  const state = files > 0 && recognized === 0 ? "unrecognized" : "ok";
+  const state = transcripts.length > 0 && recognized === 0 ? "unrecognized" : "ok";
   return { agent, status: { state, sessions: sessions.size }, uses, available };
 }
 
