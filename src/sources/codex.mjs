@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { jsonLines, walk } from "../files.mjs";
+import { canonical, readTargets } from "../readrule.mjs";
 
 export const agent = "codex";
 
@@ -19,6 +20,7 @@ export function read({ home, since }) {
     for (const file of walk(root, (name) => name.endsWith(".jsonl"))) {
       files++;
       let turn = null;
+      let cwd = "";
       let sessionAvailable = new Map(); // SKILL.md path -> skill name, as this session listed them
 
       for (const entry of jsonLines(file)) {
@@ -32,20 +34,32 @@ export function read({ home, since }) {
         }
         if (type === "turn_context") {
           turn = payload.turn_id ?? turn;
+          cwd = payload.cwd ?? cwd;
+          continue;
+        }
+        const before = Boolean(since && time && time < since);
+
+        // The model reading a listed SKILL.md with a read command (a substitute rule, see readrule.mjs).
+        const ran = commandRun(type, payload, cwd);
+        if (ran) {
+          if (before || !turn) continue;
+          for (const path of readTargets(ran.script, ran.cwd, home)) {
+            const skill = sessionAvailable.get(path);
+            if (skill) uses.push({ skill, caller: "model", turn: payload.turn_id ?? turn, time });
+          }
           continue;
         }
         if (type !== "response_item" || payload.type !== "message") continue;
-        if (since && time && time < since) continue;
 
         for (const part of payload.content ?? []) {
           const text = part?.text ?? "";
           if (text.includes("(file: ")) {
             for (const [path, name] of listedSkills(text)) {
-              sessionAvailable.set(path, name);
-              available.add(name);
+              sessionAvailable.set(canonical(path), name); // kept across --since: later reads map through it
+              if (!before) available.add(name);
             }
           }
-          if (payload.role === "user" && turn) {
+          if (payload.role === "user" && turn && !before) {
             // Codex injects the skill's body as <skill><name>…</name> when the user names it.
             for (const match of text.matchAll(/<skill>\s*<name>([^<]+)<\/name>/g)) {
               uses.push({ skill: match[1].trim(), caller: "user", turn, time });
@@ -74,4 +88,24 @@ export function listedSkills(text) {
     skills.push([path, name]);
   }
   return skills;
+}
+
+// The script and working directory of a command Codex ran. Newer rollouts record each run as a
+// CommandExecution item; older ones only keep the exec_command call.
+function commandRun(type, payload, cwd) {
+  if (type === "event_msg" && payload.type === "item_completed" && payload.item?.type === "CommandExecution") {
+    const { command, cwd: ranIn } = payload.item;
+    const script = Array.isArray(command) ? (/^-l?c$/.test(command[1] ?? "") ? command[2] : command.join(" ")) : String(command ?? "");
+    return { script, cwd: String(ranIn ?? cwd).replace(/^file:\/\//, "") };
+  }
+  if (type === "response_item" && payload.type === "function_call" && (payload.name === "exec_command" || payload.name === "shell")) {
+    try {
+      const args = JSON.parse(payload.arguments);
+      const script = Array.isArray(args.command) ? (/^-l?c$/.test(args.command[1] ?? "") ? args.command[2] : args.command.join(" ")) : args.cmd;
+      return script ? { script, cwd: args.workdir ?? cwd } : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }

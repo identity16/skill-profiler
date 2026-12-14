@@ -47,3 +47,34 @@ test("missing and unrecognized rollouts are reported as such", () => {
   writeJsonl(rollout(home), [{ something: "else" }]);
   assert.equal(read({ home }).status.state, "unrecognized");
 });
+
+test("the model reading a listed SKILL.md counts as the model's; other reads do not", () => {
+  const home = tempHome();
+  writeJsonl(rollout(home), [
+    c.meta(), c.listing({ r0: "/s" }, [["review", "r0/review/SKILL.md"]]),
+    c.turn("t1"), c.command("head -3 /s/review/SKILL.md"), c.command("cat /s/review/notes.md"),
+    c.turn("t2"), c.execCall("cat review/SKILL.md", "/s"),
+    c.turn("t3"), c.command("cat /elsewhere/review/SKILL.md"),
+  ]);
+  assert.deepEqual(collect([read({ home })]).skills[0].uses.codex, { user: 0, model: 2 });
+});
+
+test("a read that follows the user naming the skill in the same turn is the user's call", () => {
+  const home = tempHome();
+  writeJsonl(rollout(home), [
+    c.meta(), c.listing({ r0: "/s" }, [["review", "r0/review/SKILL.md"]]),
+    c.turn("t1"), c.skillMention("review", "/s/review/SKILL.md"), c.command("cat /s/review/SKILL.md"),
+  ]);
+  assert.deepEqual(collect([read({ home })]).skills[0].uses.codex, { user: 1, model: 0 });
+});
+
+test("--since keeps a listing from before the cutoff for mapping later reads", () => {
+  const home = tempHome();
+  const listing = c.listing({ r0: "/s" }, [["review", "r0/review/SKILL.md"]]);
+  listing.timestamp = "2025-12-01T00:00:00Z";
+  const later = c.command("cat /s/review/SKILL.md");
+  later.timestamp = "2026-02-01T00:00:00Z";
+  writeJsonl(rollout(home), [c.meta(), listing, c.turn("t1"), later]);
+  const stats = collect([read({ home, since: "2026-01-01T00:00:00Z" })]);
+  assert.deepEqual(stats.skills[0].uses.codex, { user: 0, model: 1 });
+});
