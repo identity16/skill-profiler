@@ -32,6 +32,7 @@ export function readRollout(file, { home, since }) {
   let turn = null;
   let cwd = "";
   const sessionAvailable = new Map(); // SKILL.md path -> skill name, as this session listed them
+  const byLocation = new Map(); // ".agents/skills/<dir>/SKILL.md" -> skill name, or null when two share it
   let session = null;
 
   for (const entry of jsonLines(file)) {
@@ -53,7 +54,7 @@ export function readRollout(file, { home, since }) {
     if (ran) {
       if (before || !turn) continue;
       for (const path of readTargets(ran.script, ran.cwd, home)) {
-        const skill = sessionAvailable.get(path);
+        const skill = sessionAvailable.get(path) ?? byLocation.get(checkoutLocation(path));
         if (skill) uses.push({ skill, caller: "model", turn: payload.turn_id ?? turn, time });
       }
       continue;
@@ -65,6 +66,8 @@ export function readRollout(file, { home, since }) {
       if (text.includes("(file: ")) {
         for (const [path, name] of listedSkills(text)) {
           sessionAvailable.set(canonical(path), name); // kept across --since: later reads map through it
+          const location = checkoutLocation(canonical(path));
+          if (location) byLocation.set(location, byLocation.has(location) && byLocation.get(location) !== name ? null : name);
           if (!before) available.add(name);
         }
       }
@@ -77,6 +80,14 @@ export function readRollout(file, { home, since }) {
     }
   }
   return { uses, available: [...available], sessions: [...sessions], recognized };
+}
+
+// A project skill lives at <repository>/<dir>/skills/<name>/SKILL.md, and another checkout of the
+// same repository (a git worktree) holds a copy the model may read instead of the listed path.
+// The part from <dir> on identifies the skill across checkouts.
+function checkoutLocation(path) {
+  const parts = path.split("/");
+  return parts.length >= 5 && parts.at(-3) === "skills" && parts.at(-1) === "SKILL.md" ? parts.slice(-4).join("/") : undefined;
 }
 
 // The skills section lists "- name: description (file: <location>)". Newer Codex shortens

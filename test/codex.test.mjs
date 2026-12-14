@@ -59,6 +59,26 @@ test("the model reading a listed SKILL.md counts as the model's; other reads do 
   assert.deepEqual(collect([await read({ home })]).skills[0].uses.codex, { user: 0, model: 2 });
 });
 
+test("a read of the same project skill in another checkout of the repository counts", async () => {
+  const home = tempHome();
+  writeJsonl(rollout(home), [
+    c.meta(), c.listing({}, [["deploy", "/repo/.agents/skills/deploy/SKILL.md"], ["lint", "/repo/.agents/skills/lint/SKILL.md"]]),
+    c.turn("t1"), c.command("cat .agents/skills/deploy/SKILL.md", "/worktrees/feature"), // a git worktree of /repo
+    c.turn("t2"), c.command("cat /notes/skills/lint/SKILL.md"), // not a checkout's .agents/skills
+  ]);
+  const { skills } = collect([await read({ home })]);
+  assert.deepEqual(skills.map((s) => [s.name, s.uses.codex]), [["deploy", { user: 0, model: 1 }]]);
+});
+
+test("another checkout's copy is not credited when two listed skills share its location", async () => {
+  const home = tempHome();
+  writeJsonl(rollout(home), [
+    c.meta(), c.listing({}, [["deploy", "/a/.agents/skills/deploy/SKILL.md"], ["b:deploy", "/b/.agents/skills/deploy/SKILL.md"]]),
+    c.turn("t1"), c.command("cat /worktrees/x/.agents/skills/deploy/SKILL.md"),
+  ]);
+  assert.deepEqual(collect([await read({ home })]).skills, []);
+});
+
 test("a read that follows the user naming the skill in the same turn is the user's call", async () => {
   const home = tempHome();
   writeJsonl(rollout(home), [

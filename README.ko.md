@@ -72,7 +72,7 @@ installed ──▶ listed ──▶ loaded ──▶ followed
 
 ✅ 에이전트 자신의 기록 · ⚠️ 완전히 지원하지 못함 — 아래 설명 참고
 
-- **Codex, 모델이 부름** — Codex는 이 판정을 직접 하지만 OpenTelemetry로만 내보내고 디스크에는 남기지 않습니다. skill-profiler는 목록에 있는 `SKILL.md`를 읽은 명령(`cat`, `head`, `sed`, …)을 셉니다. 실제 세션에서 Codex 자체 판정기와 대조한 결과, Codex가 센 스킬 읽기는 모두 셌고, Codex의 파서가 놓치는 읽기(`;`로 이은 명령, `cat` 하나에 여러 파일, `~` 경로)도 셉니다. Codex는 스킬의 `scripts/` 디렉터리에 있는 스크립트 실행도 세지만, skill-profiler는 세지 않습니다. 그건 스킬을 로드한 게 아니라 따른 것이기 때문입니다. [ARCHITECTURE.md](./ARCHITECTURE.md#codex) 참고.
+- **Codex, 모델이 부름** — Codex는 이 판정을 직접 하지만 OpenTelemetry로만 내보내고 디스크에는 남기지 않습니다. skill-profiler는 목록에 있는 `SKILL.md`를 읽은 명령(`cat`, `head`, `sed`, …)을 셉니다. 실제 세션에서 Codex 자체 판정기와 대조한 결과, Codex가 센 스킬 읽기는 모두 셌고, Codex의 파서가 놓치는 읽기(`;`로 이은 명령, `cat` 하나에 여러 파일, `~` 경로)도 셉니다. 같은 저장소의 다른 체크아웃(git worktree 등)에 있는 프로젝트 스킬 사본을 읽은 것도 셉니다. Codex는 스킬의 `scripts/` 디렉터리에 있는 스크립트 실행도 세지만, skill-profiler는 세지 않습니다. 그건 스킬을 로드한 게 아니라 따른 것이기 때문입니다. [ARCHITECTURE.md](./ARCHITECTURE.md#codex) 참고.
 - **Antigravity CLI, 모델이 부름** — CLI가 이 판정을 아예 기록하지 않습니다. skill-profiler는 `skills/<name>/` 안의 `SKILL.md`를 읽은 것을 셉니다.
 - **Antigravity CLI, 설치된 스킬** — CLI가 쓸 수 있는 스킬 목록을 기록하지 않습니다. skill-profiler는 지금 디스크의 스킬 디렉터리를 스캔하므로, 그 사이 지운 스킬과 워크스페이스 스킬은 빠집니다.
 
