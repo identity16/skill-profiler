@@ -3,7 +3,7 @@
 import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";
 
-export async function mapFiles(files, module, name, onDone = () => {}) {
+export async function mapFiles(files, module, name, { args, onDone = () => {} } = {}) {
   const results = new Array(files.length);
   let next = 0;
   let done = 0;
@@ -15,7 +15,7 @@ export async function mapFiles(files, module, name, onDone = () => {}) {
       const send = () => {
         if (next < files.length) {
           const i = next++;
-          worker.postMessage({ i, file: files[i] });
+          worker.postMessage({ i, file: files[i], args });
         } else worker.terminate().then(resolve, reject);
       };
       worker.on("message", ({ i, result }) => {

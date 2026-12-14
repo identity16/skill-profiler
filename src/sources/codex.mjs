@@ -2,76 +2,81 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { jsonLines, walk } from "../files.mjs";
+import { mapFiles } from "../parallel.mjs";
 import { canonical, readTargets } from "../readrule.mjs";
 
 export const agent = "codex";
 
-export function read({ home, since, progress = () => {} }) {
+export async function read({ home, since, progress = () => {} }) {
   const roots = ["sessions", "archived_sessions"].map((dir) => join(home, ".codex", dir)).filter(existsSync);
   if (roots.length === 0) return { agent, status: { state: "missing", sessions: 0 }, uses: [], available: new Set() };
 
+  const list = roots.flatMap((root) => [...walk(root, (name) => name.endsWith(".jsonl"))]);
+  progress(0, list.length);
+  const rollouts = await mapFiles(list, import.meta.url, "readRollout", { args: { home, since }, onDone: (done) => progress(done, list.length) });
+
+  const uses = rollouts.flatMap((r) => r.uses);
+  const available = new Set(rollouts.flatMap((r) => r.available));
+  const sessions = new Set(rollouts.flatMap((r) => r.sessions));
+  const recognized = rollouts.reduce((sum, r) => sum + r.recognized, 0);
+  const state = list.length > 0 && recognized === 0 ? "unrecognized" : "ok";
+  return { agent, status: { state, sessions: sessions.size }, uses, available };
+}
+
+// One rollout on its own: nothing here depends on another file, so rollouts are read in parallel.
+export function readRollout(file, { home, since }) {
   const uses = [];
   const available = new Set();
   const sessions = new Set();
-  let files = 0;
   let recognized = 0;
+  let turn = null;
+  let cwd = "";
+  const sessionAvailable = new Map(); // SKILL.md path -> skill name, as this session listed them
+  let session = null;
 
-  const list = roots.flatMap((root) => [...walk(root, (name) => name.endsWith(".jsonl"))]);
-  progress(0, list.length);
-  for (const file of list) {
-    files++;
-    let turn = null;
-    let cwd = "";
-    let sessionAvailable = new Map(); // SKILL.md path -> skill name, as this session listed them
-    let session = null;
+  for (const entry of jsonLines(file)) {
+    const { type, payload, timestamp: time = "" } = entry;
+    if (typeof type !== "string" || !payload) continue;
+    recognized++;
 
-    for (const entry of jsonLines(file)) {
-      const { type, payload, timestamp: time = "" } = entry;
-      if (typeof type !== "string" || !payload) continue;
-      recognized++;
-
-      const before = Boolean(since && time && time < since);
-      if (type === "session_meta") session = payload.id ?? session;
-      if (session && !before) sessions.add(session); // a session counts when it has activity in the period
-      if (type === "session_meta") continue;
-      if (type === "turn_context") {
-        turn = payload.turn_id ?? turn;
-        cwd = payload.cwd ?? cwd;
-        continue;
+    const before = Boolean(since && time && time < since);
+    if (type === "session_meta") session = payload.id ?? session;
+    if (session && !before) sessions.add(session); // a session counts when it has activity in the period
+    if (type === "session_meta") continue;
+    if (type === "turn_context") {
+      turn = payload.turn_id ?? turn;
+      cwd = payload.cwd ?? cwd;
+      continue;
+    }
+    // The model reading a listed SKILL.md with a read command (a substitute rule, see readrule.mjs).
+    const ran = commandRun(type, payload, cwd);
+    if (ran) {
+      if (before || !turn) continue;
+      for (const path of readTargets(ran.script, ran.cwd, home)) {
+        const skill = sessionAvailable.get(path);
+        if (skill) uses.push({ skill, caller: "model", turn: payload.turn_id ?? turn, time });
       }
-      // The model reading a listed SKILL.md with a read command (a substitute rule, see readrule.mjs).
-      const ran = commandRun(type, payload, cwd);
-      if (ran) {
-        if (before || !turn) continue;
-        for (const path of readTargets(ran.script, ran.cwd, home)) {
-          const skill = sessionAvailable.get(path);
-          if (skill) uses.push({ skill, caller: "model", turn: payload.turn_id ?? turn, time });
-        }
-        continue;
-      }
-      if (type !== "response_item" || payload.type !== "message") continue;
+      continue;
+    }
+    if (type !== "response_item" || payload.type !== "message") continue;
 
-      for (const part of payload.content ?? []) {
-        const text = part?.text ?? "";
-        if (text.includes("(file: ")) {
-          for (const [path, name] of listedSkills(text)) {
-            sessionAvailable.set(canonical(path), name); // kept across --since: later reads map through it
-            if (!before) available.add(name);
-          }
+    for (const part of payload.content ?? []) {
+      const text = part?.text ?? "";
+      if (text.includes("(file: ")) {
+        for (const [path, name] of listedSkills(text)) {
+          sessionAvailable.set(canonical(path), name); // kept across --since: later reads map through it
+          if (!before) available.add(name);
         }
-        if (payload.role === "user" && turn && !before) {
-          // Codex injects the skill's body as <skill><name>…</name> when the user names it.
-          for (const match of text.matchAll(/<skill>\s*<name>([^<]+)<\/name>/g)) {
-            uses.push({ skill: match[1].trim(), caller: "user", turn, time });
-          }
+      }
+      if (payload.role === "user" && turn && !before) {
+        // Codex injects the skill's body as <skill><name>…</name> when the user names it.
+        for (const match of text.matchAll(/<skill>\s*<name>([^<]+)<\/name>/g)) {
+          uses.push({ skill: match[1].trim(), caller: "user", turn, time });
         }
       }
     }
-    progress(files, list.length);
   }
-
-  const state = files > 0 && recognized === 0 ? "unrecognized" : "ok";
-  return { agent, status: { state, sessions: sessions.size }, uses, available };
+  return { uses, available: [...available], sessions: [...sessions], recognized };
 }
 
 // The skills section lists "- name: description (file: <location>)". Newer Codex shortens

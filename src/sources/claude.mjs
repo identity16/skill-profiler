@@ -15,7 +15,7 @@ export async function read({ home, since, progress = () => {} }) {
 
   const list = [...walk(root, (name) => name.endsWith(".jsonl"))];
   progress(0, list.length);
-  const transcripts = await mapFiles(list, import.meta.url, "summarize", (done) => progress(done, list.length));
+  const transcripts = await mapFiles(list, import.meta.url, "summarize", { onDone: (done) => progress(done, list.length) });
   return replay(transcripts, since);
 }
 
