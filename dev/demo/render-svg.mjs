@@ -3,7 +3,7 @@
 // Usage: SKILLSTATS_HOME=<demo home> node bin/skillstats.mjs | node dev/demo/render-svg.mjs > docs/screenshot.svg
 import { readFileSync } from "node:fs";
 
-const lines = ["$ npx skillstats", "", ...readFileSync(0, "utf8").trimEnd().split("\n")];
+const lines = ["$ skillstats", "", ...readFileSync(0, "utf8").trimEnd().split("\n")];
 const CHAR = 8.4, LINE = 21, PAD = 22, TOP = 46;
 const width = Math.ceil(Math.max(...lines.map((l) => l.length)) * CHAR + PAD * 2);
 const height = TOP + lines.length * LINE + PAD;

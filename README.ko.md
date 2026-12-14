@@ -2,9 +2,45 @@
 
 [English](./README.md) | 한국어
 
-에이전트 스킬을 실제로 얼마나 쓰는지 측정합니다 — 스킬마다 누가 불렀는지(나인지 모델인지), 어느 에이전트에서, 언제. Claude Code, Codex, Antigravity CLI가 이미 디스크에 남기는 기록만 읽으며, 에이전트에 설치할 것은 없습니다.
+> 내가 실제로 쓰는 에이전트 스킬은 무엇이고, 그걸 부른 건 나였나 모델이었나?
 
-작업 중입니다 — 아래 표는 계획이며 아직 구현 전입니다.
+스킬은 수십 개씩 설치됩니다. 매일 직접 부르는 것도, 모델이 알아서 불러오는 것도, 한 번도 실행되지 않는 것도 있습니다. skillstats는 Claude Code, Codex, Antigravity CLI가 이미 디스크에 남기는 세션 기록을 읽어, 스킬마다 사용 내역을 에이전트별·호출 주체별로 보여 줍니다.
+
+<p align="center"><img src="docs/screenshot.svg" alt="skillstats 출력: 스킬마다 에이전트별 'you'와 'model' 호출 수, 마지막 사용일, 한 번도 쓰지 않은 스킬, 읽은 소스를 보여 주는 표" width="640"></p>
+
+## 특징
+
+- **누가 불렀는지.** 모든 사용은 *나*(`/review-pr`, `$review-pr`) 아니면 *모델*(스스로 스킬을 로드)입니다. 나만 부르는 스킬은 description이 모델을 움직이지 못하고 있다는 뜻이고, 모델이 자주 부르는 스킬은 더 이상 직접 입력하지 않아도 되는 스킬입니다.
+- **한 번도 안 쓴 것.** 사용 기록이 없는 설치된 스킬을 따로 보여 주므로, 무엇을 지울지 알 수 있습니다.
+- **지난 기록에도 동작.** 에이전트가 이미 남긴 기록을 읽으므로, 처음 실행해도 디스크에 남은 모든 세션이 집계됩니다. 데몬도, 훅도, 미리 해 둘 설정도 없습니다.
+- **에이전트를 한 표로.** Claude Code, Codex, Antigravity CLI를 같은 규칙으로 나란히 셉니다.
+- **읽기 전용, 로컬 전용.** 에이전트 파일을 읽기 전용으로 열고 어디에도 보내지 않습니다. 런타임 의존성이 없습니다.
+
+## 빠르게 시작하기
+
+Node.js 22.13 이상이 필요합니다.
+
+```sh
+npx github:identity16/skillstats
+```
+
+```sh
+npx github:identity16/skillstats --since 30d          # 최근 30일만 (12w, 2026-01-31도 가능)
+npx github:identity16/skillstats --agent claude,codex # 이 에이전트만
+npx github:identity16/skillstats --json               # 같은 내용을 다른 도구용으로
+```
+
+## 동작 방식
+
+<p align="center"><img src="docs/how-it-works.svg" alt="세 에이전트의 세션 기록이 턴마다 '누가 불렀나: 나 또는 모델' 규칙 하나를 거쳐 표 하나가 된다" width="820"></p>
+
+- **나** — 내가 스킬 이름을 불렀다는 에이전트의 기록: Claude Code의 slash command, Codex의 `$name` 언급, Antigravity의 스킬 요청.
+- **모델** — 요청 없이 에이전트가 스킬을 로드한 기록: Claude Code의 `Skill` 도구 호출, Codex·Antigravity에서 스킬의 `SKILL.md`를 읽은 것.
+- **턴당 한 번.** 한 턴에서 같은 스킬은 한 번만 세고, 내가 부른 뒤 이어지는 모델의 로드는 내 호출에 흡수됩니다.
+- **알 수 없음은 0이 아닙니다.** 소스가 없거나 skillstats가 모르는 형식이면 `sources` 줄에 그 사실을 적고, 사용 0회로 세지 않습니다.
+- **설치된 스킬**은 세션마다 기록된 스킬 목록에서 가져오므로, 에이전트가 제공했던 스킬이 곧 설치된 스킬입니다.
+
+기각한 대안을 포함한 전체 설계는 [ARCHITECTURE.md](./ARCHITECTURE.md)에 있습니다.
 
 ## 지원 범위
 
@@ -16,8 +52,45 @@
 
 ✅ 에이전트 자신의 기록 · ⚠️ 완전히 지원하지 못함 — 아래 설명 참고
 
-- **Codex, 모델이 부름** — Codex는 이 판정을 직접 하지만 OpenTelemetry로만 내보내고 디스크에는 남기지 않습니다. skillstats는 Codex가 실행한 명령에 더 단순한 규칙을 적용하며, Codex 자체 판정기와 얼마나 일치하는지 실측해 여기에 적습니다.
+- **Codex, 모델이 부름** — Codex는 이 판정을 직접 하지만 OpenTelemetry로만 내보내고 디스크에는 남기지 않습니다. skillstats는 목록에 있는 `SKILL.md`를 읽은 명령(`cat`, `head`, `sed`, …)을 셉니다. 실제 세션에서 Codex 자체 판정기와 대조한 결과, Codex가 센 스킬 읽기는 모두 셌고, Codex의 파서가 놓치는 읽기(`;`로 이은 명령, `cat` 하나에 여러 파일, `~` 경로)도 셉니다. 스킬의 `scripts/` 디렉터리에 있는 스크립트 실행은 Codex와 달리 세지 않습니다. [ARCHITECTURE.md](./ARCHITECTURE.md#codex) 참고.
 - **Antigravity CLI, 모델이 부름** — CLI가 이 판정을 아예 기록하지 않습니다. skillstats는 `skills/<name>/` 안의 `SKILL.md`를 읽은 것을 셉니다.
 - **Antigravity CLI, 설치된 스킬** — CLI가 쓸 수 있는 스킬 목록을 기록하지 않습니다. skillstats는 지금 디스크의 스킬 디렉터리를 스캔하므로, 그 사이 지운 스킬과 워크스페이스 스킬은 빠집니다.
 
-지원하지 않음: 그 밖의 에이전트, Antigravity IDE 앱(대화를 다른 곳에 저장). 읽지 못한 소스는 0이 아니라 「알 수 없음」으로 표시합니다.
+지원하지 않음: 그 밖의 에이전트, Antigravity IDE 앱(대화를 다른 곳에 저장).
+
+## 출력
+
+```
+                 claude        codex         agy
+called by  →     you  model    you  model    you  model   last used
+review-pr         12      3      0      4      1      0   2026-02-09
+…
+you: /name or $name · model: loaded on its own
+
+never used: changelog, migrate-db, release-notes
+sources: claude 1 session · codex 1 session · agy 1 session
+```
+
+- 행은 전체 사용 횟수 순입니다. `last used`는 표시한 에이전트들 중 가장 최근 사용일입니다.
+- `never used`는 기간 안에 사용 기록이 없는 설치된 스킬입니다.
+- `sources`는 에이전트별로 읽은 세션 수, 또는 읽지 못한 이유(`not found`, `format not recognized`)입니다.
+
+`--json`은 같은 내용을 담으며, 호출 주체는 `user` 또는 `model`입니다:
+
+```json
+{
+  "since": null,
+  "agents": ["claude", "codex", "agy"],
+  "skills": [
+    { "name": "review-pr", "uses": { "claude": { "user": 12, "model": 3 }, "codex": { "user": 0, "model": 4 }, "agy": { "user": 1, "model": 0 } }, "lastUsed": "2026-02-09T10:00:00Z" }
+  ],
+  "neverUsed": ["changelog", "migrate-db", "release-notes"],
+  "sources": [{ "agent": "claude", "state": "ok", "sessions": 1 }]
+}
+```
+
+## 이럴 땐 맞지 않습니다
+
+- **스킬이 도움이 되는지 판단할 때.** skillstats는 사용을 셀 뿐 품질을 재지 않습니다. 자주 실행되는 스킬이 결과를 나쁘게 만들 수도 있습니다.
+- **에이전트가 이미 지운 기록.** 디스크에 있는 것만 읽습니다. 오래된 세션을 정리하는 에이전트라면 그 기록도 함께 사라집니다.
+- **그 밖의 에이전트.** 위 세 가지만 읽습니다. 새 기록 형식은 틀린 숫자가 아니라 `format not recognized`로 나타납니다.

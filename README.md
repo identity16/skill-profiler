@@ -2,9 +2,45 @@
 
 English | [한국어](./README.ko.md)
 
-Measure which agent skills you actually use — who invoked each one (you or the model), in which agent, and when — from the records Claude Code, Codex, and Antigravity CLI already keep on disk. Read-only; nothing to install into the agents.
+> Which agent skills do you actually use, and did you call them or did the model?
 
-Work in progress — the table below is the plan, not yet the implementation.
+You install skills by the dozen. Some you call every day, some the model picks up on its own, and some never run at all. skillstats reads the session records Claude Code, Codex, and Antigravity CLI already keep on disk, and shows each skill's use: per agent, split by who called it.
+
+<p align="center"><img src="docs/screenshot.svg" alt="skillstats output: a table of skills with 'you' and 'model' call counts per agent, the last use, the skills never used, and the sources read" width="640"></p>
+
+## Highlights
+
+- **Who called it.** Every use is either *you* (`/review-pr`, `$review-pr`) or *the model* (it loaded the skill on its own). A skill only you ever call has a description that isn't triggering it; a skill the model calls often is one you could stop typing.
+- **What never runs.** Installed skills with no recorded use are listed, so you know what to remove.
+- **Works on the past.** It reads history the agents already wrote, so the first run covers every session still on disk. No daemon, no hook, nothing to set up in advance.
+- **One table across agents.** Claude Code, Codex, and Antigravity CLI side by side, under the same rules.
+- **Read-only and local.** It opens the agents' files read-only and sends nothing anywhere. No runtime dependencies.
+
+## Quick start
+
+Requires Node.js 22.13 or later.
+
+```sh
+npx github:identity16/skillstats
+```
+
+```sh
+npx github:identity16/skillstats --since 30d          # only the last 30 days (also 12w, or 2026-01-31)
+npx github:identity16/skillstats --agent claude,codex # only these agents
+npx github:identity16/skillstats --json               # the same content, for other tools
+```
+
+## How it works
+
+<p align="center"><img src="docs/how-it-works.svg" alt="Session records from three agents feed one rule per turn, 'who called it: you or the model', which produces one table" width="820"></p>
+
+- **You** — the agent recorded that you named the skill: Claude Code's slash command, Codex's `$name` mention, Antigravity's skill request.
+- **The model** — the agent loaded the skill without being asked: Claude Code's `Skill` tool call, or a read of the skill's `SKILL.md` in Codex and Antigravity.
+- **One use per turn.** The same skill twice in one turn counts once, and a call by you absorbs the model's load that follows it.
+- **Unknown is not zero.** A source that is missing or in a format skillstats doesn't recognize is reported as such on the `sources` line, never as zero uses.
+- **Installed skills** come from the skill list each session recorded, so a skill counts as installed exactly when an agent offered it.
+
+The full design, including the alternatives that were rejected, is in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Support
 
@@ -16,8 +52,45 @@ Work in progress — the table below is the plan, not yet the implementation.
 
 ✅ the agent's own record · ⚠️ not fully supported — see the note below
 
-- **Codex, called by the model** — Codex decides this itself but writes its decision only to OpenTelemetry, never to disk. skillstats applies a simpler rule to the commands Codex ran; how often it agrees with Codex's own detector is measured and reported here.
+- **Codex, called by the model** — Codex decides this itself but writes its decision only to OpenTelemetry, never to disk. skillstats counts commands that read a listed `SKILL.md` (`cat`, `head`, `sed`, …). Checked against Codex's own detector over real sessions, it counted every skill read Codex counted, plus reads Codex's parser misses (commands joined by `;`, several files in one `cat`, `~` paths). It does not count running a script from a skill's `scripts/` directory, which Codex does. See [ARCHITECTURE.md](./ARCHITECTURE.md#codex).
 - **Antigravity CLI, called by the model** — the CLI records no such decision at all. skillstats counts reads of a `SKILL.md` inside `skills/<name>/`.
 - **Antigravity CLI, installed skills** — the CLI records no list of available skills. skillstats scans the skill directories on disk now, so skills removed since, and workspace skills, are missing.
 
-Not supported: other agents, and Antigravity's IDE app (it stores conversations elsewhere). A source that cannot be read is reported as unknown, never as zero.
+Not supported: other agents, and Antigravity's IDE app (it stores conversations elsewhere).
+
+## Output
+
+```
+                 claude        codex         agy
+called by  →     you  model    you  model    you  model   last used
+review-pr         12      3      0      4      1      0   2026-02-09
+…
+you: /name or $name · model: loaded on its own
+
+never used: changelog, migrate-db, release-notes
+sources: claude 1 session · codex 1 session · agy 1 session
+```
+
+- Rows are sorted by total uses. `last used` is the latest use across the agents shown.
+- `never used` lists installed skills with no use in the period.
+- `sources` says how many sessions were read per agent, or why an agent could not be read (`not found`, `format not recognized`).
+
+`--json` carries the same content; the caller is `user` or `model`:
+
+```json
+{
+  "since": null,
+  "agents": ["claude", "codex", "agy"],
+  "skills": [
+    { "name": "review-pr", "uses": { "claude": { "user": 12, "model": 3 }, "codex": { "user": 0, "model": 4 }, "agy": { "user": 1, "model": 0 } }, "lastUsed": "2026-02-09T10:00:00Z" }
+  ],
+  "neverUsed": ["changelog", "migrate-db", "release-notes"],
+  "sources": [{ "agent": "claude", "state": "ok", "sessions": 1 }]
+}
+```
+
+## When not to use it
+
+- **To judge whether a skill helps.** skillstats counts use, not quality. A skill that runs often can still make results worse.
+- **For history the agent already deleted.** It reads only what is on disk. Agents that prune old sessions take their history with them.
+- **For other agents.** Only the three above are read. A new record format shows up as `format not recognized`, not as wrong numbers.
