@@ -1,6 +1,6 @@
 {
   "name": "skill-profiler",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Measure which agent skills you actually use, across Claude Code, Codex, and Antigravity CLI",
   "license": "MIT",
   "type": "module",
