@@ -1,9 +1,14 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+const homes = [];
+process.on("exit", () => homes.forEach((home) => rmSync(home, { recursive: true, force: true })));
+
 export function tempHome() {
-  return mkdtempSync(join(tmpdir(), "skillstats-"));
+  const home = mkdtempSync(join(tmpdir(), "skillstats-test-"));
+  homes.push(home);
+  return home;
 }
 
 export function writeJsonl(path, entries) {
