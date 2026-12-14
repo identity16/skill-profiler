@@ -1,4 +1,4 @@
-# skillusage
+# skillstats
 
 [English](./README.md) | 한국어
 

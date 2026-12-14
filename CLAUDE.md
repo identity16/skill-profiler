@@ -1,4 +1,4 @@
-# identity16/skillusage
+# identity16/skillstats
 
 A CLI that measures which agent skills are actually used — who invoked each one (the user or the model), in which agent, and when — from the records the agents already keep on disk.
 
