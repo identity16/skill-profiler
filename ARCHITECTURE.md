@@ -2,7 +2,7 @@
 
 skillstats answers one question: **which agent skills are actually used?** For each skill it reports who invoked it (the user or the model), in which agent, and when — and which installed skills have no recorded use at all. That answer is what lets someone decide which skills to keep, rewrite, or retire.
 
-Status markers: **decided** parts are settled; **proposed** parts await a decision and are listed again under [Open decisions](#open-decisions).
+All parts below are decided. A part that rests on a substitute rule rather than an agent's own record is marked ⚠️ here and in the README's support table.
 
 ## Principles
 
@@ -40,36 +40,49 @@ Each source module knows one agent's storage and emits common records plus a sta
 - **Not counted** — the model reading a `SKILL.md` file directly. Claude Code does not treat that as invoking a skill.
 - **Duplicates** — resumed and forked sessions copy earlier entries into new files; entries are deduplicated by their `uuid`.
 
-### Codex (user decided, model proposed)
+### Codex
 
 - **Where** — `~/.codex/sessions/**/*.jsonl` and `~/.codex/archived_sessions/`.
 - **User** — a `<skill><name>X</name>…</skill>` block Codex injects into the user message when a skill is mentioned.
-- **Model** — Codex does judge implicit use (`detect_implicit_skill_invocation_for_command`), but emits that judgment only as an OpenTelemetry event (`codex.skill_invocation`), never to disk. Post hoc, the substitute rule reads `CommandExecution` items (the exact command and working directory Codex ran) and counts a read command whose file argument resolves to an installed skill's `SKILL.md`.
+- **Model** ⚠️ — Codex does judge implicit use (`detect_implicit_skill_invocation_for_command`), but emits that judgment only as an OpenTelemetry event (`codex.skill_invocation`), never to disk. Post hoc, the substitute rule reads the commands Codex ran — `CommandExecution` items, or `exec_command` calls in older sessions — with their working directory, and counts a read command (`cat`, `head`, `tail`, `sed`, `nl`, `less`, `more`, `bat`) whose file argument resolves to the `SKILL.md` of a skill listed for that session.
 - **Agreement** — Codex's detector depends on its full shell parser, so the rule is not identical. Agreement is measured once against Codex's own function at the matching release tag, over real commands, and the result is recorded here. Codex's detector is not ground truth either: it misses some plain reads (for example `head -3 <path>`).
 - **Versions** — sessions record the Codex version. Sessions newer than the last version the rule was checked against are reported as such.
 
-### Antigravity CLI (user decided, model proposed)
+### Antigravity CLI
 
 - **Where** — `~/.gemini/antigravity-cli/conversations/*.db`: SQLite, with each step's payload a protobuf message. The format is undocumented; step types and field positions were found by inspection (14 = user input, 132 = tool call).
 - **User** — the harness injects `<SKILL>The user requested you read and use the "X" skill…</SKILL>` into the user step.
-- **Model** — Antigravity keeps no judgment of its own. Counted: a `read_file` tool call whose `Path` is an installed skill's `SKILL.md`, or a `run_command` that matches the same read rule as Codex.
+- **Model** ⚠️ — Antigravity keeps no judgment of its own. Counted: a `read_file` tool call, or a `run_command` matching the same read rule as Codex, on a file named `SKILL.md` directly inside `skills/<name>/`.
 - **Format drift** — if no step matches the expected shape, the source reports `unrecognized`, not zero. Tests pin synthetic payloads.
 
-## Installed skills (proposed)
+## Installed skills
 
-Needed twice: to resolve a `SKILL.md` path to a skill name, and to list installed skills with no recorded use. Discovered from the agents' skill directories (user-level, plugin caches, and project-level directories seen in session working directories). The exact directory list is still to be confirmed per agent.
+Needed twice: to resolve a `SKILL.md` path to a skill name, and to list installed skills with no recorded use. Taken from what each agent recorded as available in each session, so a skill counts as installed exactly when an agent offered it — including skills since removed.
 
-## CLI (proposed)
+- **Claude Code** — the `skill_listing` attachment (names).
+- **Codex** — the "Available skills" section, with each `SKILL.md` location; `rN` aliases resolve through the "Skill roots" list in the same section.
+- **Antigravity CLI** ⚠️ — no recorded list has been found. Falls back to the skill directories on disk now (`~/.gemini/config/skills`, `~/.gemini/skills`), so skills removed since are missing and workspace skills are not seen.
+
+## CLI
 
 ```
 npx skillstats [--since 30d] [--agent claude,codex,agy] [--json]
+
+                 claude        codex         agy
+called by  →     you  model    you  model    you  model   last used
+maintain-loop      0      9      0      1      0      0   2026-11-30
+…
+you: /name or $name · model: loaded on its own
+
+never used: depth-check, explain
+sources: claude 530 sessions · codex 145 · agy 12 (format ok)
 ```
 
 - Default: every agent, all available history, every installed skill.
-- Table: one row per skill, `user/model` counts per agent, last use.
-- `never used` line: installed skills with no record.
-- `sources` line: sessions read per agent and whether each format was recognized.
-- `--json`: the same content for other tools.
+- Columns answer "called by": `you` or `model`, per agent, then the last use. A one-line legend follows the table.
+- `never used`: installed skills with no record.
+- `sources`: sessions read per agent and whether each format was recognized.
+- `--json`: the same content for other tools; the caller field is `user` or `model`.
 
 ## Rejected alternatives
 
@@ -80,9 +93,3 @@ npx skillstats [--since 30d] [--agent claude,codex,agy] [--json]
 - **Instructions inside each skill to log its own use.** Depends on the model following them; a miss is invisible.
 - **Measuring skill quality (with/without A/B runs).** A different question from usage; out of scope.
 - **Counting each skill's description size as an exposure cost.** Measured across a real set of skills it was small and uniform, so it did not change any decision.
-
-## Open decisions
-
-1. The CLI shape above.
-2. The Codex model rule above, with agreement measured against Codex's detector.
-3. The installed-skill directory list per agent.
