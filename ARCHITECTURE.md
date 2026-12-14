@@ -45,8 +45,8 @@ Each source module knows one agent's storage and emits common records plus a sta
 - **Where** — `~/.codex/sessions/**/*.jsonl` and `~/.codex/archived_sessions/`.
 - **User** — a `<skill><name>X</name>…</skill>` block Codex injects into the user message when a skill is mentioned.
 - **Model** ⚠️ — Codex does judge implicit use (`detect_implicit_skill_invocation_for_command`), but emits that judgment only as an OpenTelemetry event (`codex.skill_invocation`), never to disk. Post hoc, the substitute rule reads the commands Codex ran — `CommandExecution` items, or `exec_command` calls in older sessions — with their working directory, and counts a read command (`cat`, `head`, `tail`, `sed`, `nl`, `less`, `more`, `bat`) whose file argument resolves to the `SKILL.md` of a skill listed for that session.
-- **Agreement** — Codex's detector depends on its full shell parser, so the rule is not identical. Agreement is measured once against Codex's own function at the matching release tag, over real commands, and the result is recorded here. Codex's detector is not ground truth either: it misses some plain reads (for example `head -3 <path>`).
-- **Versions** — sessions record the Codex version. Sessions newer than the last version the rule was checked against are reported as such.
+- **Agreement** — measured against Codex's own function at `rust-v0.173.0`, over 8,411 real commands (harness in `dev/codex-agreement/`). Of 281 commands either side counted, both picked the same skill in 118, only this rule in 162, only Codex in 1, and none disagreed on which skill. Every command only this rule counted is a real read Codex's parser does not follow: commands joined by `;` or a newline (140), one read command naming several files (13), and `~` paths (9). The one command only Codex counted ran a script under a skill's `scripts/` directory, which this rule does not count. So the rule counts what Codex's detector counts, except script runs, plus reads the detector misses.
+- **Re-checking** — the harness pins a Codex release tag; re-run it when Codex changes its detector.
 
 ### Antigravity CLI
 
@@ -88,7 +88,7 @@ sources: claude 530 sessions · codex 145 · agy 12 (format ok)
 
 - **OpenTelemetry collector.** Gives Codex's own implicit judgment directly, but only while a collector is already running; anything emitted while it is down is lost, and history before setup is empty.
 - **Counting any mention or read of a `SKILL.md` path.** Counts editing a skill and listing skills as using it.
-- **Porting Codex's shell parser.** Exact agreement, but thousands of lines built on a bash grammar, and it must be re-ported on every Codex change.
+- **Porting Codex's shell parser.** Exact agreement — including the misses above — but thousands of lines built on a bash grammar, and it must be re-ported on every Codex change.
 - **Shipping Codex's detector as a native or WebAssembly binary.** Exact agreement, but adds a build toolchain and a binary per release.
 - **Instructions inside each skill to log its own use.** Depends on the model following them; a miss is invisible.
 - **Measuring skill quality (with/without A/B runs).** A different question from usage; out of scope.

@@ -92,7 +92,7 @@ export function listedSkills(text) {
 
 // The script and working directory of a command Codex ran. Newer rollouts record each run as a
 // CommandExecution item; older ones only keep the exec_command call.
-function commandRun(type, payload, cwd) {
+export function commandRun(type, payload, cwd) {
   if (type === "event_msg" && payload.type === "item_completed" && payload.item?.type === "CommandExecution") {
     const { command, cwd: ranIn } = payload.item;
     const script = Array.isArray(command) ? (/^-l?c$/.test(command[1] ?? "") ? command[2] : command.join(" ")) : String(command ?? "");
