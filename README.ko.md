@@ -8,7 +8,7 @@
 
 ## 지원 범위
 
-| 에이전트 | `you` — 내가 이름으로 부름 | `auto` — 에이전트가 스스로 로드 | 설치된 스킬 | 읽는 곳 |
+| 에이전트 | 내가 부름 (`/name`, `$name`) | 모델이 부름 (스스로 로드) | 설치된 스킬 | 읽는 곳 |
 |---|---|---|---|---|
 | Claude Code | ✅ slash command 뒤에 주입된 스킬 본문 | ✅ 실행에 성공한 `Skill` 도구 호출 | ✅ 세션마다 기록되는 스킬 목록 | `~/.claude/projects/` |
 | Codex | ✅ Codex가 주입한 `<skill>` 블록 | ≈ 설치된 `SKILL.md`를 읽은 명령. Codex 자체 판정기와의 일치도를 실측 | ✅ 세션마다 기록되는 "Available skills" 목록 | `~/.codex/sessions/`, `~/.codex/archived_sessions/` |

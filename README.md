@@ -8,7 +8,7 @@ Work in progress — the table below is the plan, not yet the implementation.
 
 ## Support
 
-| Agent | `you` — you called it by name | `auto` — the agent loaded it on its own | Installed skills | Reads from |
+| Agent | Called by you (`/name`, `$name`) | Called by the model (loaded on its own) | Installed skills | Reads from |
 |---|---|---|---|---|
 | Claude Code | ✅ slash command followed by the skill's injected body | ✅ `Skill` tool call that launched | ✅ the skill list each session records | `~/.claude/projects/` |
 | Codex | ✅ the `<skill>` block Codex injects | ≈ read of an installed `SKILL.md`; agreement with Codex's own detector measured | ✅ the "Available skills" list each session records | `~/.codex/sessions/`, `~/.codex/archived_sessions/` |
