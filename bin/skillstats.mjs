@@ -3,10 +3,11 @@ import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import * as claude from "../src/sources/claude.mjs";
 import * as codex from "../src/sources/codex.mjs";
+import * as agy from "../src/sources/agy.mjs";
 import { collect } from "../src/stats.mjs";
 import { json, table } from "../src/report.mjs";
 
-const SOURCES = { claude, codex };
+const SOURCES = { claude, codex, agy };
 
 const usage = `Usage: skillstats [--since 30d] [--agent ${Object.keys(SOURCES).join(",")}] [--json]
 

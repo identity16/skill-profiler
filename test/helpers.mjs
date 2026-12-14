@@ -62,3 +62,45 @@ export const codex = {
     payload: { type: "function_call", name: "exec_command", arguments: JSON.stringify({ cmd, workdir }) },
   }),
 };
+
+// Antigravity CLI: a conversation database whose steps carry protobuf payloads.
+export const agy = {
+  // Encodes a message from [[fieldNumber, value], ...]; value: number, string, or nested array.
+  encode(spec) {
+    const bytes = [];
+    const varint = (n) => {
+      n = BigInt(n);
+      do {
+        let b = Number(n & 0x7fn);
+        n >>= 7n;
+        if (n) b |= 0x80;
+        bytes.push(b);
+      } while (n);
+    };
+    for (const [number, value] of spec) {
+      if (typeof value === "number") {
+        varint((number << 3) | 0);
+        varint(value);
+      } else {
+        const inner = typeof value === "string" ? [...new TextEncoder().encode(value)] : [...agy.encode(value)];
+        varint((number << 3) | 2);
+        varint(inner.length);
+        bytes.push(...inner);
+      }
+    }
+    return Uint8Array.from(bytes);
+  },
+  userInput: (text, seconds = 1768039200) => [14, agy.encode([[1, 14], [5, [[1, [[1, seconds]]]]], [19, [[1, text]]]])],
+  toolCall: (tool, args, seconds = 1768039205) =>
+    [132, agy.encode([[1, 132], [5, [[1, [[1, seconds]]], [4, [[1, "call_1"], [2, tool], [3, JSON.stringify(args)]]]]]])],
+  async conversation(home, name, steps) {
+    const { DatabaseSync } = await import("node:sqlite");
+    const dir = join(home, ".gemini", "antigravity-cli", "conversations");
+    mkdirSync(dir, { recursive: true });
+    const db = new DatabaseSync(join(dir, `${name}.db`));
+    db.exec("create table steps (idx integer primary key, step_type integer not null default 0, step_payload blob)");
+    const insert = db.prepare("insert into steps (idx, step_type, step_payload) values (?, ?, ?)");
+    steps.forEach(([type, payload], idx) => insert.run(idx, type, payload));
+    db.close();
+  },
+};
