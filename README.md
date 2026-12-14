@@ -91,7 +91,7 @@ sources: claude 1 session · codex 1 session · agy 1 session
 
 - Rows are sorted by total uses. `last used` is the latest use across the agents shown.
 - `never used` lists installed skills with no use in the period.
-- `sources` says how many sessions were read per agent, or why an agent could not be read (`not found`, `format not recognized`).
+- `sources` says how many sessions had activity in the period, per agent, or why an agent could not be read (`not found`, `format not recognized`).
 
 `--json` carries the same content; the caller is `user` or `model`:
 

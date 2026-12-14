@@ -22,23 +22,22 @@ export function read({ home, since }) {
       let turn = null;
       let cwd = "";
       let sessionAvailable = new Map(); // SKILL.md path -> skill name, as this session listed them
+      let session = null;
 
       for (const entry of jsonLines(file)) {
         const { type, payload, timestamp: time = "" } = entry;
         if (typeof type !== "string" || !payload) continue;
         recognized++;
 
-        if (type === "session_meta") {
-          if (payload.id) sessions.add(payload.id);
-          continue;
-        }
+        const before = Boolean(since && time && time < since);
+        if (type === "session_meta") session = payload.id ?? session;
+        if (session && !before) sessions.add(session); // a session counts when it has activity in the period
+        if (type === "session_meta") continue;
         if (type === "turn_context") {
           turn = payload.turn_id ?? turn;
           cwd = payload.cwd ?? cwd;
           continue;
         }
-        const before = Boolean(since && time && time < since);
-
         // The model reading a listed SKILL.md with a read command (a substitute rule, see readrule.mjs).
         const ran = commandRun(type, payload, cwd);
         if (ran) {

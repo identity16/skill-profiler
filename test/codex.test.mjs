@@ -78,3 +78,12 @@ test("--since keeps a listing from before the cutoff for mapping later reads", (
   const stats = collect([read({ home, since: "2026-01-01T00:00:00Z" })]);
   assert.deepEqual(stats.skills[0].uses.codex, { user: 0, model: 1 });
 });
+
+test("--since counts only sessions with activity in the period", () => {
+  const home = tempHome();
+  const at = (entry, time) => ({ ...entry, timestamp: time });
+  writeJsonl(rollout(home, "old.jsonl"), [at(c.meta("c0"), "2025-12-01T00:00:00Z"), at(c.turn("t0"), "2025-12-01T00:00:01Z")]);
+  writeJsonl(rollout(home, "new.jsonl"), [at(c.meta("c1"), "2026-02-01T00:00:00Z"), at(c.turn("t1"), "2026-02-01T00:00:01Z")]);
+  assert.equal(read({ home, since: "2026-01-01T00:00:00Z" }).status.sessions, 1);
+  assert.equal(read({ home }).status.sessions, 2);
+});

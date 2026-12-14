@@ -91,7 +91,7 @@ sources: claude 1 session · codex 1 session · agy 1 session
 
 - 행은 전체 사용 횟수 순입니다. `last used`는 표시한 에이전트들 중 가장 최근 사용일입니다.
 - `never used`는 기간 안에 사용 기록이 없는 설치된 스킬입니다.
-- `sources`는 에이전트별로 읽은 세션 수, 또는 읽지 못한 이유(`not found`, `format not recognized`)입니다.
+- `sources`는 에이전트별로 기간 안에 활동이 있었던 세션 수, 또는 읽지 못한 이유(`not found`, `format not recognized`)입니다.
 
 `--json`은 같은 내용을 담으며, 호출 주체는 `user` 또는 `model`입니다:
 

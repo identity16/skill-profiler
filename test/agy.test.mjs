@@ -42,3 +42,12 @@ test("conversations in an unknown shape are reported as not recognized", async (
   assert.equal(read({ home }).status.state, "unrecognized");
   assert.equal(read({ home: tempHome() }).status.state, "missing");
 });
+
+test("--since counts only conversations with activity in the period", async () => {
+  const home = tempHome();
+  await a.conversation(home, "old", [a.userInput("hi", 1764547200)]); // 2025-12-01
+  await a.conversation(home, "new", [a.userInput("hi", 1769904000)]); // 2026-02-01
+  assert.equal(read({ home, since: "2026-01-01T00:00:00Z" }).status.sessions, 1);
+  assert.equal(read({ home }).status.sessions, 2);
+});
+

@@ -33,8 +33,8 @@ export function read({ home, since }) {
         continue;
       }
       seen.add(entry.uuid);
-      if (entry.sessionId) sessions.add(entry.sessionId);
       const time = entry.timestamp ?? "";
+      if (entry.sessionId && !(since && time && time < since)) sessions.add(entry.sessionId);
 
       if (entry.type === "attachment" && entry.attachment?.type === "skill_listing") {
         if (since && time && time < since) continue;

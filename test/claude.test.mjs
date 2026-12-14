@@ -90,3 +90,12 @@ test("transcripts in an unknown shape are reported as not recognized", () => {
   writeJsonl(transcript(home), [{ kind: "something else" }]);
   assert.equal(read({ home }).status.state, "unrecognized");
 });
+
+test("--since counts only sessions with activity in the period", () => {
+  const home = tempHome();
+  const old = { ...c.prompt("old", "2025-12-01T00:00:00Z"), sessionId: "s0" };
+  writeJsonl(transcript(home, "old.jsonl"), [old]);
+  writeJsonl(transcript(home, "new.jsonl"), [c.prompt("new", "2026-02-01T00:00:00Z")]);
+  assert.equal(read({ home, since: "2026-01-01T00:00:00Z" }).status.sessions, 1);
+  assert.equal(read({ home }).status.sessions, 2);
+});

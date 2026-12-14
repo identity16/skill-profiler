@@ -27,6 +27,7 @@ export function read({ home, since }) {
   const uses = [];
   const databases = readdirSync(root).filter((name) => name.endsWith(".db"));
   let recognized = 0;
+  const active = new Set(); // conversations with activity in the period
 
   for (const name of databases) {
     let db;
@@ -41,7 +42,9 @@ export function read({ home, since }) {
         const seconds = at(bytes, 5, 1, 1);
         const time = typeof seconds === "number" ? new Date(seconds * 1000).toISOString() : "";
         if (kind === USER_INPUT) turn = `${name}:${idx}`;
-        if (!turn || (since && time && time < since)) continue;
+        if (since && time && time < since) continue;
+        active.add(name);
+        if (!turn) continue;
 
         if (kind === USER_INPUT) {
           for (const s of strings(bytes)) for (const m of s.matchAll(USER_SKILL)) uses.push({ skill: m[1], caller: "user", turn, time });
@@ -59,7 +62,7 @@ export function read({ home, since }) {
   }
 
   const state = databases.length > 0 && recognized === 0 ? "unrecognized" : "ok";
-  return { agent, status: { state, sessions: databases.length }, uses, available: installed(home) };
+  return { agent, status: { state, sessions: active.size }, uses, available: installed(home) };
 }
 
 // A read of a file named SKILL.md directly inside skills/<name>/ — the CLI records no judgment of its own.

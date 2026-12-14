@@ -46,7 +46,7 @@ installed.mjs ───────▶ dedupe per (agent, session, turn, skill) 
 (skill name ↔ SKILL.md paths)                                                  + source status
 ```
 
-Each source module knows one agent's storage and emits common records plus a status (`ok`, `missing`, `unrecognized`, and how many sessions were read). Nothing downstream knows which agent a record came from beyond its `agent` field.
+Each source module knows one agent's storage and emits common records plus a status (`ok`, `missing`, `unrecognized`, and how many sessions had activity in the period). Nothing downstream knows which agent a record came from beyond its `agent` field.
 
 ## Sources
 
@@ -99,7 +99,7 @@ sources: claude 530 sessions · codex 145 · agy 12 (format ok)
 - Default: every agent, all available history, every installed skill.
 - Columns answer "called by": `you` or `model`, per agent, then the last use. A one-line legend follows the table.
 - `never used`: installed skills with no record.
-- `sources`: sessions read per agent and whether each format was recognized.
+- `sources`: sessions with activity in the period, per agent, and whether each format was recognized. Empty sessions are not counted.
 - `--json`: the same content for other tools; the caller field is `user` or `model`.
 
 ## Rejected alternatives
