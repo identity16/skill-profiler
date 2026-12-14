@@ -54,7 +54,10 @@ export function read({ home, since }) {
         command = null;
         continue;
       }
-      if (entry.type === "assistant" && Array.isArray(content)) {
+      if (entry.type === "assistant") {
+        // A skill's body arrives before the model replies; one arriving later belongs to a Skill call.
+        command = null;
+        if (!Array.isArray(content)) continue;
         for (const part of content) {
           if (part?.type === "tool_use" && part.name === "Skill" && part.input?.skill) {
             skillCalls.set(part.id, String(part.input.skill));

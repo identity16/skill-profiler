@@ -18,6 +18,16 @@ test("a slash command counts as the user's only when the skill body follows", ()
   assert.deepEqual(skills.map((s) => [s.name, s.uses.claude]), [["review", { user: 1, model: 0 }]]);
 });
 
+test("a command that is not a skill is not credited with a skill the model loads after it", () => {
+  const home = tempHome();
+  writeJsonl(transcript(home), [
+    c.slash("goal"), // a command, not a skill: no body of its own follows
+    c.skillCall("t1", "audit"), c.toolResult("t1", "Launching skill: audit"), c.skillBody("/skills/audit"),
+  ]);
+  const { skills } = counts(home);
+  assert.deepEqual(skills.map((s) => [s.name, s.uses.claude]), [["audit", { user: 0, model: 1 }]]);
+});
+
 test("a Skill tool call counts as the model's only when it launched", () => {
   const home = tempHome();
   writeJsonl(transcript(home), [
