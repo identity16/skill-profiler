@@ -29,3 +29,7 @@ Every change to behavior starts with a test, so each counting rule is pinned dow
 - **Test and change share one commit**, and every commit passes `npm test`, so history stays bisectable.
 - **Test through public surfaces** — a source's `read()`, `collect()`, the report functions, or the CLI — not private helpers, so tests survive refactors.
 - **New record formats need a fixture** in `test/helpers.mjs` shaped like the real entries in the fields skill-profiler reads, and nothing more.
+
+## Releasing
+
+`npm version patch` (or `minor`), then `git push --follow-tags`. The tag runs `.github/workflows/publish.yml`, which tests, publishes to npm through trusted publishing, and opens the GitHub release. Nothing is published from a local machine.
