@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { test } from "node:test";
+import { claude as c, tempHome, writeJsonl } from "./helpers.mjs";
+
+const bin = new URL("../bin/skillstats.mjs", import.meta.url).pathname;
+const run = (home, ...args) => spawnSync(process.execPath, [bin, ...args], { env: { ...process.env, SKILLSTATS_HOME: home }, encoding: "utf8" });
+
+const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+function homeWithUses() {
+  const home = tempHome();
+  writeJsonl(join(home, ".claude", "projects", "-work-app", "s1.jsonl"), [
+    c.slash("old", "2025-06-01T00:00:00Z"), c.skillBody("/skills/old", "2025-06-01T00:00:01Z"),
+    c.slash("recent", daysAgo(10)), c.skillBody("/skills/recent", daysAgo(10)),
+    c.slash("new", daysAgo(0)), c.skillBody("/skills/new", daysAgo(0)),
+  ]);
+  return home;
+}
+const names = (stdout) => JSON.parse(stdout).skills.map((s) => s.name);
+
+test("--since takes days, weeks, or a date", () => {
+  const home = homeWithUses();
+  assert.deepEqual(names(run(home, "--json").stdout), ["new", "old", "recent"]);
+  assert.deepEqual(names(run(home, "--json", "--since", "7d").stdout), ["new"]);
+  assert.deepEqual(names(run(home, "--json", "--since", "2w").stdout), ["new", "recent"]);
+  assert.deepEqual(names(run(home, "--json", "--since", "2025-06-02").stdout), ["new", "recent"]);
+});
+
+test("a --since it cannot read is an error, not an empty report", () => {
+  const out = run(tempHome(), "--since", "lately");
+  assert.equal(out.status, 2);
+  assert.match(out.stderr, /--since: expected 30d, 12w, or a date, got "lately"/);
+});
+
+test("--agent limits the report to the named agents and rejects unknown ones", () => {
+  const home = homeWithUses();
+  assert.deepEqual(JSON.parse(run(home, "--json", "--agent", "codex").stdout).agents, ["codex"]);
+  const out = run(home, "--agent", "cursor");
+  assert.equal(out.status, 2);
+  assert.match(out.stderr, /unknown agent "cursor"/);
+});
+
+test("--help prints usage and exits cleanly", () => {
+  const out = run(tempHome(), "--help");
+  assert.equal(out.status, 0);
+  assert.match(out.stdout, /^Usage: skillstats/);
+});
