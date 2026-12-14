@@ -30,6 +30,24 @@ npx github:identity16/skillstats --agent claude,codex # only these agents
 npx github:identity16/skillstats --json               # the same content, for other tools
 ```
 
+## Core concepts
+
+A skill passes through four stages. skillstats counts the third.
+
+```
+installed ──▶ listed ──▶ loaded ──▶ followed
+ on disk      offered     its body    the agent acts on it
+              by name     entered     (steps, scripts, files)
+                          the turn
+```
+
+- **Installed** — the skill's folder sits where an agent looks.
+- **Listed** — the agent shows the model the skill's name and description. That is all the model sees until the skill loads.
+- **Loaded** — the full instructions enter the conversation, because you named the skill or the model chose it from the list. **This is a "use" in skillstats.**
+- **Followed** — the agent acts on the instructions: runs its steps, its scripts, reads its other files. Not counted: records show it unevenly, and a skill without scripts leaves no trace of it.
+
+Listed but never loaded: the skill isn't needed, or its description never fires. Loaded only by you: the description doesn't fire on its own. Whether a loaded skill *helped* is beyond what any record shows.
+
 ## How it works
 
 <p align="center"><img src="docs/how-it-works.svg" alt="Session records from three agents feed one rule per turn, 'who called it: you or the model', which produces one table" width="820"></p>
@@ -52,7 +70,7 @@ The full design, including the alternatives that were rejected, is in [ARCHITECT
 
 ✅ the agent's own record · ⚠️ not fully supported — see the note below
 
-- **Codex, called by the model** — Codex decides this itself but writes its decision only to OpenTelemetry, never to disk. skillstats counts commands that read a listed `SKILL.md` (`cat`, `head`, `sed`, …). Checked against Codex's own detector over real sessions, it counted every skill read Codex counted, plus reads Codex's parser misses (commands joined by `;`, several files in one `cat`, `~` paths). It does not count running a script from a skill's `scripts/` directory, which Codex does. See [ARCHITECTURE.md](./ARCHITECTURE.md#codex).
+- **Codex, called by the model** — Codex decides this itself but writes its decision only to OpenTelemetry, never to disk. skillstats counts commands that read a listed `SKILL.md` (`cat`, `head`, `sed`, …). Checked against Codex's own detector over real sessions, it counted every skill read Codex counted, plus reads Codex's parser misses (commands joined by `;`, several files in one `cat`, `~` paths). Codex also counts running a script from a skill's `scripts/` directory; skillstats doesn't, because that is following a skill, not loading it. See [ARCHITECTURE.md](./ARCHITECTURE.md#codex).
 - **Antigravity CLI, called by the model** — the CLI records no such decision at all. skillstats counts reads of a `SKILL.md` inside `skills/<name>/`.
 - **Antigravity CLI, installed skills** — the CLI records no list of available skills. skillstats scans the skill directories on disk now, so skills removed since, and workspace skills, are missing.
 

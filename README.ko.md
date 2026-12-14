@@ -30,6 +30,24 @@ npx github:identity16/skillstats --agent claude,codex # 이 에이전트만
 npx github:identity16/skillstats --json               # 같은 내용을 다른 도구용으로
 ```
 
+## 핵심 개념
+
+스킬은 네 단계를 거칩니다. skillstats가 세는 것은 세 번째입니다.
+
+```
+installed ──▶ listed ──▶ loaded ──▶ followed
+ on disk      offered     its body    the agent acts on it
+              by name     entered     (steps, scripts, files)
+                          the turn
+```
+
+- **설치됨(installed)** — 에이전트가 스킬을 찾는 곳에 스킬 폴더가 있습니다.
+- **목록에 오름(listed)** — 에이전트가 모델에게 스킬 이름과 description을 보여 줍니다. 스킬이 로드되기 전까지 모델이 보는 건 이것뿐입니다.
+- **로드됨(loaded)** — 내가 스킬 이름을 불렀거나 모델이 목록에서 골라서, 전체 지시문이 대화에 들어옵니다. **skillstats에서 「사용」은 이것입니다.**
+- **따름(followed)** — 에이전트가 지시대로 움직입니다: 절차를 밟고, 스크립트를 돌리고, 스킬의 다른 파일을 읽습니다. 세지 않습니다: 기록에 고르게 남지 않고, 스크립트 없는 스킬은 흔적이 없습니다.
+
+목록에만 오르고 로드된 적 없으면 필요 없는 스킬이거나 description이 발동하지 않는 것입니다. 나만 로드했다면 description이 스스로는 발동하지 않는 것입니다. 로드된 스킬이 *도움이 됐는지*는 어떤 기록으로도 알 수 없습니다.
+
 ## 동작 방식
 
 <p align="center"><img src="docs/how-it-works.svg" alt="세 에이전트의 세션 기록이 턴마다 '누가 불렀나: 나 또는 모델' 규칙 하나를 거쳐 표 하나가 된다" width="820"></p>
@@ -52,7 +70,7 @@ npx github:identity16/skillstats --json               # 같은 내용을 다른 
 
 ✅ 에이전트 자신의 기록 · ⚠️ 완전히 지원하지 못함 — 아래 설명 참고
 
-- **Codex, 모델이 부름** — Codex는 이 판정을 직접 하지만 OpenTelemetry로만 내보내고 디스크에는 남기지 않습니다. skillstats는 목록에 있는 `SKILL.md`를 읽은 명령(`cat`, `head`, `sed`, …)을 셉니다. 실제 세션에서 Codex 자체 판정기와 대조한 결과, Codex가 센 스킬 읽기는 모두 셌고, Codex의 파서가 놓치는 읽기(`;`로 이은 명령, `cat` 하나에 여러 파일, `~` 경로)도 셉니다. 스킬의 `scripts/` 디렉터리에 있는 스크립트 실행은 Codex와 달리 세지 않습니다. [ARCHITECTURE.md](./ARCHITECTURE.md#codex) 참고.
+- **Codex, 모델이 부름** — Codex는 이 판정을 직접 하지만 OpenTelemetry로만 내보내고 디스크에는 남기지 않습니다. skillstats는 목록에 있는 `SKILL.md`를 읽은 명령(`cat`, `head`, `sed`, …)을 셉니다. 실제 세션에서 Codex 자체 판정기와 대조한 결과, Codex가 센 스킬 읽기는 모두 셌고, Codex의 파서가 놓치는 읽기(`;`로 이은 명령, `cat` 하나에 여러 파일, `~` 경로)도 셉니다. Codex는 스킬의 `scripts/` 디렉터리에 있는 스크립트 실행도 세지만, skillstats는 세지 않습니다. 그건 스킬을 로드한 게 아니라 따른 것이기 때문입니다. [ARCHITECTURE.md](./ARCHITECTURE.md#codex) 참고.
 - **Antigravity CLI, 모델이 부름** — CLI가 이 판정을 아예 기록하지 않습니다. skillstats는 `skills/<name>/` 안의 `SKILL.md`를 읽은 것을 셉니다.
 - **Antigravity CLI, 설치된 스킬** — CLI가 쓸 수 있는 스킬 목록을 기록하지 않습니다. skillstats는 지금 디스크의 스킬 디렉터리를 스캔하므로, 그 사이 지운 스킬과 워크스페이스 스킬은 빠집니다.
 
