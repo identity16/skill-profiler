@@ -6,12 +6,12 @@
 
 스킬은 수십 개씩 설치됩니다. 매일 직접 부르는 것도, 모델이 알아서 불러오는 것도, 한 번도 실행되지 않는 것도 있습니다. skill-profiler는 Claude Code, Codex, Antigravity CLI가 이미 디스크에 남기는 세션 기록을 읽어, 스킬마다 사용 내역을 에이전트별·호출 주체별로 보여 줍니다.
 
-<p align="center"><img src="docs/screenshot.svg" alt="skill-profiler 출력: 스킬마다 에이전트별 'you'와 'model' 호출 수, 마지막 사용일, 한 번도 쓰지 않은 스킬, 읽은 소스를 보여 주는 표" width="640"></p>
+<p align="center"><img src="docs/screenshot.svg" alt="npx skill-profiler 출력: 요약 한 줄, 스킬마다 합계와 'you'·'model' 호출 수, 사용한 에이전트, 마지막 사용일, 플러그인별 미사용 스킬 수, 읽은 소스" width="600"></p>
 
 ## 특징
 
 - **누가 불렀는지.** 모든 사용은 *나*(`/review-pr`, `$review-pr`) 아니면 *모델*(스스로 스킬을 로드)입니다. 나만 부르는 스킬은 description이 모델을 움직이지 못하고 있다는 뜻이고, 모델이 자주 부르는 스킬은 더 이상 직접 입력하지 않아도 되는 스킬입니다.
-- **한 번도 안 쓴 것.** 사용 기록이 없는 설치된 스킬을 따로 보여 주므로, 무엇을 지울지 알 수 있습니다.
+- **한 번도 안 쓴 것.** 사용 기록이 없는 설치된 스킬을 플러그인별로 세고 `--never-used`로 목록을 보여 주므로, 무엇을 지울지 알 수 있습니다.
 - **지난 기록에도 동작.** 에이전트가 이미 남긴 기록을 읽으므로, 처음 실행해도 디스크에 남은 모든 세션이 집계됩니다. 데몬도, 훅도, 미리 해 둘 설정도 없습니다.
 - **에이전트를 한 표로.** Claude Code, Codex, Antigravity CLI를 같은 규칙으로 나란히 셉니다.
 - **읽기 전용, 로컬 전용.** 에이전트 파일을 읽기 전용으로 열고 어디에도 보내지 않습니다. 런타임 의존성이 없습니다.
@@ -27,6 +27,8 @@ npx skill-profiler
 ```sh
 npx skill-profiler --since 30d          # 최근 30일만 (12w, 2026-01-31도 가능)
 npx skill-profiler --agent claude,codex # 이 에이전트만
+npx skill-profiler --all                # 사용한 스킬 전부, 에이전트별 횟수와 함께
+npx skill-profiler --never-used         # 한 번도 안 쓴 스킬만, 한 줄에 하나씩
 npx skill-profiler --json               # 같은 내용을 다른 도구용으로
 ```
 
@@ -79,18 +81,22 @@ installed ──▶ listed ──▶ loaded ──▶ followed
 ## 출력
 
 ```
-                 claude        codex         agy
-called by  →     you  model    you  model    you  model   last used
-review-pr         12      3      0      4      1      0   2026-02-09
+all history · 3 sessions · 5 skills used · 7 never used
+
+               total    you  model   agents             last used
+review-pr         20     13      7   claude,codex,agy   2026-02-09
 …
 you: /name or $name · model: loaded on its own
 
-never used: changelog, migrate-db, release-notes
+never used: 7 skills (db 3 · docs 2 · standalone 2)
+            --never-used to list them
 sources: claude 1 session · codex 1 session · agy 1 session
 ```
 
-- 행은 전체 사용 횟수 순입니다. `last used`는 표시한 에이전트들 중 가장 최근 사용일입니다.
-- `never used`는 기간 안에 사용 기록이 없는 설치된 스킬입니다.
+- 첫 줄은 기간 요약입니다. 행은 전체 사용 횟수 순이고, 가장 많이 쓴 15개만 보여 줍니다. `--all`은 전부를 에이전트별 `you`·`model`과 함께 보여 줍니다.
+- `agents`는 그 스킬을 쓴 에이전트입니다. `last used`는 그중 가장 최근 사용일입니다.
+- `never used`는 기간 안에 사용 기록이 없는 설치된 스킬을 플러그인별(이름의 `:` 앞부분)로 셉니다. 목록은 `--never-used`로 봅니다.
+- 읽는 동안 터미널에 진행 표시 줄이 나오며, 출력에는 포함되지 않습니다.
 - `sources`는 에이전트별로 기간 안에 활동이 있었던 세션 수, 또는 읽지 못한 이유(`not found`, `format not recognized`)입니다.
 
 `--json`은 같은 내용을 담으며, 호출 주체는 `user` 또는 `model`입니다:

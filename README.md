@@ -6,12 +6,12 @@ English | [한국어](./README.ko.md)
 
 You install skills by the dozen. Some you call every day, some the model picks up on its own, and some never run at all. skill-profiler reads the session records Claude Code, Codex, and Antigravity CLI already keep on disk, and shows each skill's use: per agent, split by who called it.
 
-<p align="center"><img src="docs/screenshot.svg" alt="skill-profiler output: a table of skills with 'you' and 'model' call counts per agent, the last use, the skills never used, and the sources read" width="640"></p>
+<p align="center"><img src="docs/screenshot.svg" alt="npx skill-profiler output: a summary line, then each skill with its total, the you and model call counts, the agents it was used in and its last use, then the never-used count by plugin and the sources read" width="600"></p>
 
 ## Highlights
 
 - **Who called it.** Every use is either *you* (`/review-pr`, `$review-pr`) or *the model* (it loaded the skill on its own). A skill only you ever call has a description that isn't triggering it; a skill the model calls often is one you could stop typing.
-- **What never runs.** Installed skills with no recorded use are listed, so you know what to remove.
+- **What never runs.** Installed skills with no recorded use are counted per plugin, and `--never-used` lists them, so you know what to remove.
 - **Works on the past.** It reads history the agents already wrote, so the first run covers every session still on disk. No daemon, no hook, nothing to set up in advance.
 - **One table across agents.** Claude Code, Codex, and Antigravity CLI side by side, under the same rules.
 - **Read-only and local.** It opens the agents' files read-only and sends nothing anywhere. No runtime dependencies.
@@ -27,6 +27,8 @@ npx skill-profiler
 ```sh
 npx skill-profiler --since 30d          # only the last 30 days (also 12w, or 2026-01-31)
 npx skill-profiler --agent claude,codex # only these agents
+npx skill-profiler --all                # every used skill, with each agent's counts
+npx skill-profiler --never-used         # only the skills never used, one per line
 npx skill-profiler --json               # the same content, for other tools
 ```
 
@@ -79,18 +81,22 @@ Not supported: other agents, and Antigravity's IDE app (it stores conversations 
 ## Output
 
 ```
-                 claude        codex         agy
-called by  →     you  model    you  model    you  model   last used
-review-pr         12      3      0      4      1      0   2026-02-09
+all history · 3 sessions · 5 skills used · 7 never used
+
+               total    you  model   agents             last used
+review-pr         20     13      7   claude,codex,agy   2026-02-09
 …
 you: /name or $name · model: loaded on its own
 
-never used: changelog, migrate-db, release-notes
+never used: 7 skills (db 3 · docs 2 · standalone 2)
+            --never-used to list them
 sources: claude 1 session · codex 1 session · agy 1 session
 ```
 
-- Rows are sorted by total uses. `last used` is the latest use across the agents shown.
-- `never used` lists installed skills with no use in the period.
+- The first line sums up the period. Rows are sorted by total uses, and only the 15 most used are shown; `--all` lists every one with `you` and `model` per agent.
+- `agents` names the agents a skill was used in. `last used` is the latest use across them.
+- `never used` counts installed skills with no use in the period, per plugin (the part before `:` in a name). `--never-used` lists them.
+- While reading, a progress line shows on the terminal; it is not part of the output.
 - `sources` says how many sessions had activity in the period, per agent, or why an agent could not be read (`not found`, `format not recognized`).
 
 `--json` carries the same content; the caller is `user` or `model`:

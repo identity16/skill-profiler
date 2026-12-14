@@ -1,19 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="582" height="341" viewBox="0 0 582 341" role="img" aria-label="skill-profiler output: a table of skills with how often you and the model called each, per agent">
+<svg xmlns="http://www.w3.org/2000/svg" width="599" height="383" viewBox="0 0 599 383" role="img" aria-label="skill-profiler output: a summary line, then each skill with its total, how often you and the model called it, the agents it was used in, and its last use">
   <rect width="100%" height="100%" rx="10" fill="#0d1117"/>
   <circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
-  <text x="22" y="46" xml:space="preserve"><tspan fill="#7ee787">$</tspan> <tspan fill="#e6edf3">skill-profiler</tspan></text>
+  <text x="22" y="46" xml:space="preserve"><tspan fill="#7ee787">$</tspan> <tspan fill="#e6edf3">npx skill-profiler</tspan></text>
   <text x="22" y="67" xml:space="preserve"></text>
-  <text x="22" y="88" xml:space="preserve"><tspan fill="#8b949e">               claude       codex        agy</tspan></text>
-  <text x="22" y="109" xml:space="preserve"><tspan fill="#8b949e">called by  →   you  model   you  model   you  model   last used</tspan></text>
-  <text x="22" y="130" xml:space="preserve"><tspan fill="#79c0ff">review-pr</tspan>       <tspan fill="#e6edf3" font-weight="700">12</tspan>      <tspan fill="#e6edf3" font-weight="700">3</tspan>     <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#e6edf3" font-weight="700">4</tspan>     <tspan fill="#e6edf3" font-weight="700">1</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>   <tspan fill="#8b949e">2026-02-09</tspan></text>
-  <text x="22" y="151" xml:space="preserve"><tspan fill="#79c0ff">write-tests</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#e6edf3" font-weight="700">9</tspan>     <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#e6edf3" font-weight="700">2</tspan>     <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>   <tspan fill="#8b949e">2026-02-07</tspan></text>
-  <text x="22" y="172" xml:space="preserve"><tspan fill="#79c0ff">deploy</tspan>           <tspan fill="#e6edf3" font-weight="700">5</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>     <tspan fill="#e6edf3" font-weight="700">1</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>     <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>   <tspan fill="#8b949e">2026-02-04</tspan></text>
-  <text x="22" y="193" xml:space="preserve"><tspan fill="#79c0ff">explain-diff</tspan>     <tspan fill="#e6edf3" font-weight="700">1</tspan>      <tspan fill="#e6edf3" font-weight="700">2</tspan>     <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>     <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>   <tspan fill="#8b949e">2026-01-20</tspan></text>
-  <text x="22" y="214" xml:space="preserve"><tspan fill="#79c0ff">fix-lint</tspan>         <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#e6edf3" font-weight="700">1</tspan>     <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>     <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#e6edf3" font-weight="700">1</tspan>   <tspan fill="#8b949e">2026-01-10</tspan></text>
-  <text x="22" y="235" xml:space="preserve"><tspan fill="#8b949e">you: /name or $name · model: loaded on its own</tspan></text>
-  <text x="22" y="256" xml:space="preserve"></text>
-  <text x="22" y="277" xml:space="preserve"><tspan fill="#e3b341">never used:</tspan><tspan fill="#e6edf3"> changelog, migrate-db, release-notes</tspan></text>
-  <text x="22" y="298" xml:space="preserve"><tspan fill="#8b949e">sources: claude 1 session · codex 1 session · agy 1 session</tspan></text>
+  <text x="22" y="88" xml:space="preserve"><tspan fill="#e6edf3" font-weight="700">all history · 3 sessions · 5 skills used · 7 never used</tspan></text>
+  <text x="22" y="109" xml:space="preserve"></text>
+  <text x="22" y="130" xml:space="preserve"><tspan fill="#8b949e">               total    you  model   agents             last used</tspan></text>
+  <text x="22" y="151" xml:space="preserve"><tspan fill="#79c0ff">review-pr</tspan>         <tspan fill="#e6edf3" font-weight="700">20</tspan>     <tspan fill="#e6edf3" font-weight="700">13</tspan>      <tspan fill="#e6edf3" font-weight="700">7</tspan>   <tspan fill="#d2a8ff">claude,codex,agy   </tspan><tspan fill="#8b949e">2026-02-09</tspan></text>
+  <text x="22" y="172" xml:space="preserve"><tspan fill="#79c0ff">write-tests</tspan>       <tspan fill="#e6edf3" font-weight="700">11</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>     <tspan fill="#e6edf3" font-weight="700">11</tspan>   <tspan fill="#d2a8ff">claude,codex       </tspan><tspan fill="#8b949e">2026-02-07</tspan></text>
+  <text x="22" y="193" xml:space="preserve"><tspan fill="#79c0ff">deploy</tspan>             <tspan fill="#e6edf3" font-weight="700">6</tspan>      <tspan fill="#e6edf3" font-weight="700">6</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>   <tspan fill="#d2a8ff">claude,codex       </tspan><tspan fill="#8b949e">2026-02-04</tspan></text>
+  <text x="22" y="214" xml:space="preserve"><tspan fill="#79c0ff">explain-diff</tspan>       <tspan fill="#e6edf3" font-weight="700">3</tspan>      <tspan fill="#e6edf3" font-weight="700">1</tspan>      <tspan fill="#e6edf3" font-weight="700">2</tspan>   <tspan fill="#d2a8ff">claude             </tspan><tspan fill="#8b949e">2026-01-20</tspan></text>
+  <text x="22" y="235" xml:space="preserve"><tspan fill="#79c0ff">fix-lint</tspan>           <tspan fill="#e6edf3" font-weight="700">2</tspan>      <tspan fill="#484f58" font-weight="400">0</tspan>      <tspan fill="#e6edf3" font-weight="700">2</tspan>   <tspan fill="#d2a8ff">claude,agy         </tspan><tspan fill="#8b949e">2026-01-10</tspan></text>
+  <text x="22" y="256" xml:space="preserve"><tspan fill="#8b949e">you: /name or $name · model: loaded on its own</tspan></text>
+  <text x="22" y="277" xml:space="preserve"></text>
+  <text x="22" y="298" xml:space="preserve"><tspan fill="#e3b341">never used:</tspan><tspan fill="#e6edf3"> 7 skills (db 3 · docs 2 · standalone 2)</tspan></text>
+  <text x="22" y="319" xml:space="preserve"><tspan fill="#8b949e">            --never-used to list them</tspan></text>
+  <text x="22" y="340" xml:space="preserve"><tspan fill="#8b949e">sources: claude 1 session · codex 1 session · agy 1 session</tspan></text>
   </g>
 </svg>

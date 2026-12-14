@@ -10,7 +10,7 @@ const day = (d) => `2026-0${d < 32 ? 1 : 2}-${String(((d - 1) % 31) + 1).padStar
 
 // Claude Code: [skill, user calls, model calls, last day]
 const claudePlan = [["review-pr", 12, 3, 40], ["write-tests", 0, 9, 38], ["deploy", 5, 0, 35], ["explain-diff", 1, 2, 20], ["fix-lint", 0, 1, 9]];
-const listed = ["review-pr", "write-tests", "deploy", "explain-diff", "fix-lint", "changelog", "migrate-db"];
+const listed = ["review-pr", "write-tests", "deploy", "explain-diff", "fix-lint", "docs:changelog", "docs:api-reference", "db:migrate", "db:seed", "db:backup", "scaffold"];
 const claudeEntries = [claude.listing(listed, day(1))];
 let call = 0;
 for (const [skill, you, model, last] of claudePlan) {

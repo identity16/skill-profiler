@@ -46,17 +46,17 @@
       <text x="738" y="80" fill="#8b949e" text-anchor="end">you</text>
       <text x="782" y="80" fill="#8b949e" text-anchor="end">model</text>
       <text x="634" y="100" fill="#79c0ff">review-pr</text>
-      <text x="738" y="100" text-anchor="end" fill="#e6edf3" font-weight="700">12</text>
-      <text x="782" y="100" text-anchor="end" fill="#e6edf3" font-weight="700">3</text>
+      <text x="738" y="100" text-anchor="end" fill="#e6edf3" font-weight="700">13</text>
+      <text x="782" y="100" text-anchor="end" fill="#e6edf3" font-weight="700">7</text>
       <text x="634" y="118" fill="#79c0ff">write-tests</text>
       <text x="738" y="118" text-anchor="end" fill="#484f58" font-weight="400">0</text>
-      <text x="782" y="118" text-anchor="end" fill="#e6edf3" font-weight="700">9</text>
+      <text x="782" y="118" text-anchor="end" fill="#e6edf3" font-weight="700">11</text>
       <text x="634" y="136" fill="#79c0ff">deploy</text>
-      <text x="738" y="136" text-anchor="end" fill="#e6edf3" font-weight="700">5</text>
+      <text x="738" y="136" text-anchor="end" fill="#e6edf3" font-weight="700">6</text>
       <text x="782" y="136" text-anchor="end" fill="#484f58" font-weight="400">0</text>
       <text x="634" y="172" fill="#e3b341">never used:</text>
-      <text x="634" y="190" fill="#e6edf3">changelog,</text>
-      <text x="634" y="208" fill="#e6edf3">migrate-db</text>
+      <text x="634" y="190" fill="#e6edf3">7 skills</text>
+      <text x="634" y="208" fill="#8b949e">db 3 · docs 2 · …</text>
       <text x="634" y="244" fill="#8b949e">sources: … ok</text>
     </g>
   </g>

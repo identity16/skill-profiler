@@ -48,6 +48,9 @@ installed.mjs ───────▶ dedupe per (agent, session, turn, skill) 
 
 Each source module knows one agent's storage and emits common records plus a status (`ok`, `missing`, `unrecognized`, and how many sessions had activity in the period). Nothing downstream knows which agent a record came from beyond its `agent` field.
 
+- **Reading in parallel** — histories run to gigabytes, and parsing JSONL is most of the run time. Claude and Codex files are parsed on worker threads (`parallel.mjs`, up to eight). A Codex rollout is self-contained, so each worker reads a whole rollout. A Claude transcript depends on reading order (only the first copy of a resumed entry counts), so workers only reduce each file to small records and the main thread replays them in order.
+- **Progress** — each source reports files read out of files found; the CLI shows it on one stderr line, only when stderr is a terminal.
+
 ## Sources
 
 ### Claude Code (decided)
@@ -84,21 +87,25 @@ Needed twice: to resolve a `SKILL.md` path to a skill name, and to list installe
 ## CLI
 
 ```
-npx skill-profiler [--since 30d] [--agent claude,codex,agy] [--json]
+npx skill-profiler [--since 30d] [--agent claude,codex,agy] [--all | --never-used | --json]
 
-                 claude        codex         agy
-called by  →     you  model    you  model    you  model   last used
-maintain-loop      0      9      0      1      0      0   2026-11-30
+last 30 days · 303 sessions · 60 skills used · 190 never used
+
+               total    you  model   agents             last used
+maintain-loop      8      0      8   claude             2026-11-30
 …
+… 45 more · --all to list them
 you: /name or $name · model: loaded on its own
 
-never used: depth-check, explain
-sources: claude 530 sessions · codex 145 · agy 12 (format ok)
+never used: 190 skills (standalone 112 · figma 19 · anthropic-skills 18 · …)
+            --never-used to list them
+sources: claude 253 sessions · codex 46 sessions · agy 4 sessions
 ```
 
-- Default: every agent, all available history, every installed skill.
-- Columns answer "called by": `you` or `model`, per agent, then the last use. A one-line legend follows the table.
-- `never used`: installed skills with no record.
+- Default: every agent, all available history, every installed skill. The report fits one screen: a summary line, the 15 most used skills, and counts for the rest.
+- Columns answer "called by": `you` and `model` summed across agents, the agents the skill was used in, then the last use. A one-line legend follows the table.
+- `--all`: every used skill, with `you` and `model` per agent.
+- `never used`: installed skills with no record, counted per plugin (the part before `:`). `--never-used` prints just their names, one per line.
 - `sources`: sessions with activity in the period, per agent, and whether each format was recognized. Empty sessions are not counted.
 - `--json`: the same content for other tools; the caller field is `user` or `model`.
 
