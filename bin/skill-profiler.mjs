@@ -5,18 +5,20 @@ import * as claude from "../src/sources/claude.mjs";
 import * as codex from "../src/sources/codex.mjs";
 import * as agy from "../src/sources/agy.mjs";
 import { collect } from "../src/stats.mjs";
-import { json, table } from "../src/report.mjs";
+import { json, neverUsedList, table } from "../src/report.mjs";
 
 const SOURCES = { claude, codex, agy };
 
-const usage = `Usage: skill-profiler [--since 30d] [--agent ${Object.keys(SOURCES).join(",")}] [--json]
+const usage = `Usage: skill-profiler [--since 30d] [--agent ${Object.keys(SOURCES).join(",")}] [--all | --never-used | --json]
 
 Counts which agent skills were used, who called each (you or the model),
 and which installed skills were never used, from the agents' own records.
 
-  --since   only uses on or after this: 30d, 12w, or a date (2026-01-31)
-  --agent   comma-separated agents to read (default: all)
-  --json    machine-readable output`;
+  --since       only uses on or after this: 30d, 12w, or a date (2026-01-31)
+  --agent       comma-separated agents to read (default: all)
+  --all         every used skill, with each agent's counts
+  --never-used  only the installed skills never used, one per line
+  --json        machine-readable output`;
 
 let options;
 try {
@@ -25,6 +27,8 @@ try {
       since: { type: "string" },
       agent: { type: "string" },
       json: { type: "boolean" },
+      all: { type: "boolean" },
+      "never-used": { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   }));
@@ -45,12 +49,22 @@ const results = [];
 for (const agent of agents) results.push(await SOURCES[agent].read({ home, since, progress: progressLine(agent) }));
 if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");
 const stats = collect(results);
-console.log(options.json ? json(stats, { agents, since }) : table(stats, { agents }));
+if (options.json) console.log(json(stats, { agents, since }));
+else if (options["never-used"]) console.log(neverUsedList(stats));
+else console.log(table(stats, { agents, period: period(options.since), all: options.all }));
 
 // Reading takes seconds on a large history; on a terminal, one line shows it is moving.
 function progressLine(agent) {
   if (!process.stderr.isTTY) return undefined;
   return (done, total) => process.stderr.write(`\r\x1b[Kreading ${agent} history… ${done}/${total} files`);
+}
+
+function period(value) {
+  if (!value) return "all history";
+  const relative = value.match(/^(\d+)([dw])$/);
+  if (!relative) return `since ${value}`;
+  const unit = relative[2] === "w" ? "week" : "day";
+  return `last ${relative[1]} ${unit}${relative[1] === "1" ? "" : "s"}`;
 }
 
 function parseSince(value) {

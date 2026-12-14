@@ -47,3 +47,19 @@ test("--help prints usage and exits cleanly", () => {
   assert.equal(out.status, 0);
   assert.match(out.stdout, /^Usage: skill-profiler/);
 });
+
+test("the report names its period", () => {
+  const home = homeWithUses();
+  assert.match(run(home).stdout, /^all history · /);
+  assert.match(run(home, "--since", "30d").stdout, /^last 30 days · /);
+  assert.match(run(home, "--since", "2w").stdout, /^last 2 weeks · /);
+  assert.match(run(home, "--since", "2025-06-02").stdout, /^since 2025-06-02 · /);
+});
+
+test("--never-used prints only the unused skills, one per line", () => {
+  const home = homeWithUses();
+  writeJsonl(join(home, ".claude", "projects", "-work-app", "s2.jsonl"), [c.listing(["new", "idle", "plugin:spare"], daysAgo(0))]);
+  const out = run(home, "--never-used");
+  assert.equal(out.status, 0);
+  assert.equal(out.stdout, "idle\nplugin:spare\n");
+});
