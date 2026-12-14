@@ -6,7 +6,7 @@ import { canonical, readTargets } from "../readrule.mjs";
 
 export const agent = "codex";
 
-export function read({ home, since }) {
+export function read({ home, since, progress = () => {} }) {
   const roots = ["sessions", "archived_sessions"].map((dir) => join(home, ".codex", dir)).filter(existsSync);
   if (roots.length === 0) return { agent, status: { state: "missing", sessions: 0 }, uses: [], available: new Set() };
 
@@ -16,57 +16,58 @@ export function read({ home, since }) {
   let files = 0;
   let recognized = 0;
 
-  for (const root of roots) {
-    for (const file of walk(root, (name) => name.endsWith(".jsonl"))) {
-      files++;
-      let turn = null;
-      let cwd = "";
-      let sessionAvailable = new Map(); // SKILL.md path -> skill name, as this session listed them
-      let session = null;
+  const list = roots.flatMap((root) => [...walk(root, (name) => name.endsWith(".jsonl"))]);
+  progress(0, list.length);
+  for (const file of list) {
+    files++;
+    let turn = null;
+    let cwd = "";
+    let sessionAvailable = new Map(); // SKILL.md path -> skill name, as this session listed them
+    let session = null;
 
-      for (const entry of jsonLines(file)) {
-        const { type, payload, timestamp: time = "" } = entry;
-        if (typeof type !== "string" || !payload) continue;
-        recognized++;
+    for (const entry of jsonLines(file)) {
+      const { type, payload, timestamp: time = "" } = entry;
+      if (typeof type !== "string" || !payload) continue;
+      recognized++;
 
-        const before = Boolean(since && time && time < since);
-        if (type === "session_meta") session = payload.id ?? session;
-        if (session && !before) sessions.add(session); // a session counts when it has activity in the period
-        if (type === "session_meta") continue;
-        if (type === "turn_context") {
-          turn = payload.turn_id ?? turn;
-          cwd = payload.cwd ?? cwd;
-          continue;
+      const before = Boolean(since && time && time < since);
+      if (type === "session_meta") session = payload.id ?? session;
+      if (session && !before) sessions.add(session); // a session counts when it has activity in the period
+      if (type === "session_meta") continue;
+      if (type === "turn_context") {
+        turn = payload.turn_id ?? turn;
+        cwd = payload.cwd ?? cwd;
+        continue;
+      }
+      // The model reading a listed SKILL.md with a read command (a substitute rule, see readrule.mjs).
+      const ran = commandRun(type, payload, cwd);
+      if (ran) {
+        if (before || !turn) continue;
+        for (const path of readTargets(ran.script, ran.cwd, home)) {
+          const skill = sessionAvailable.get(path);
+          if (skill) uses.push({ skill, caller: "model", turn: payload.turn_id ?? turn, time });
         }
-        // The model reading a listed SKILL.md with a read command (a substitute rule, see readrule.mjs).
-        const ran = commandRun(type, payload, cwd);
-        if (ran) {
-          if (before || !turn) continue;
-          for (const path of readTargets(ran.script, ran.cwd, home)) {
-            const skill = sessionAvailable.get(path);
-            if (skill) uses.push({ skill, caller: "model", turn: payload.turn_id ?? turn, time });
-          }
-          continue;
-        }
-        if (type !== "response_item" || payload.type !== "message") continue;
+        continue;
+      }
+      if (type !== "response_item" || payload.type !== "message") continue;
 
-        for (const part of payload.content ?? []) {
-          const text = part?.text ?? "";
-          if (text.includes("(file: ")) {
-            for (const [path, name] of listedSkills(text)) {
-              sessionAvailable.set(canonical(path), name); // kept across --since: later reads map through it
-              if (!before) available.add(name);
-            }
+      for (const part of payload.content ?? []) {
+        const text = part?.text ?? "";
+        if (text.includes("(file: ")) {
+          for (const [path, name] of listedSkills(text)) {
+            sessionAvailable.set(canonical(path), name); // kept across --since: later reads map through it
+            if (!before) available.add(name);
           }
-          if (payload.role === "user" && turn && !before) {
-            // Codex injects the skill's body as <skill><name>…</name> when the user names it.
-            for (const match of text.matchAll(/<skill>\s*<name>([^<]+)<\/name>/g)) {
-              uses.push({ skill: match[1].trim(), caller: "user", turn, time });
-            }
+        }
+        if (payload.role === "user" && turn && !before) {
+          // Codex injects the skill's body as <skill><name>…</name> when the user names it.
+          for (const match of text.matchAll(/<skill>\s*<name>([^<]+)<\/name>/g)) {
+            uses.push({ skill: match[1].trim(), caller: "user", turn, time });
           }
         }
       }
     }
+    progress(files, list.length);
   }
 
   const state = files > 0 && recognized === 0 ? "unrecognized" : "ok";

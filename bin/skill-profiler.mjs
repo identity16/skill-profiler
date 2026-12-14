@@ -41,9 +41,16 @@ for (const agent of agents) if (!SOURCES[agent]) fail(`unknown agent "${agent}"`
 const since = options.since ? parseSince(options.since) : "";
 
 const home = process.env.SKILL_PROFILER_HOME || homedir();
-const results = agents.map((agent) => SOURCES[agent].read({ home, since }));
+const results = agents.map((agent) => SOURCES[agent].read({ home, since, progress: progressLine(agent) }));
+if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");
 const stats = collect(results);
 console.log(options.json ? json(stats, { agents, since }) : table(stats, { agents }));
+
+// Reading takes seconds on a large history; on a terminal, one line shows it is moving.
+function progressLine(agent) {
+  if (!process.stderr.isTTY) return undefined;
+  return (done, total) => process.stderr.write(`\r\x1b[Kreading ${agent} history… ${done}/${total} files`);
+}
 
 function parseSince(value) {
   const relative = value.match(/^(\d+)([dw])$/);

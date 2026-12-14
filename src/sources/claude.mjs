@@ -8,7 +8,7 @@ const LAUNCHED = "Launching skill:";
 
 export const agent = "claude";
 
-export function read({ home, since }) {
+export function read({ home, since, progress = () => {} }) {
   const root = join(home, ".claude", "projects");
   if (!existsSync(root)) return { agent, status: { state: "missing", sessions: 0 }, uses: [], available: new Set() };
 
@@ -19,7 +19,9 @@ export function read({ home, since }) {
   let recognized = 0;
   let files = 0;
 
-  for (const file of walk(root, (name) => name.endsWith(".jsonl"))) {
+  const list = [...walk(root, (name) => name.endsWith(".jsonl"))];
+  progress(0, list.length);
+  for (const file of list) {
     files++;
     let turn = null;
     let command = null; // a slash command waiting for the skill body that proves it was a skill
@@ -74,6 +76,7 @@ export function read({ home, since }) {
         }
       }
     }
+    progress(files, list.length);
   }
 
   const state = files > 0 && recognized === 0 ? "unrecognized" : "ok";

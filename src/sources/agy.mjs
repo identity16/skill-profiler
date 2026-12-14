@@ -14,7 +14,7 @@ const USER_INPUT = 14;
 const TOOL_CALL = 132;
 const USER_SKILL = /<SKILL>The user requested you read and use the "([^"]+)" skill/g;
 
-export function read({ home, since }) {
+export function read({ home, since, progress = () => {} }) {
   const root = join(home, ".gemini", "antigravity-cli", "conversations");
   if (!existsSync(root)) return { agent, status: { state: "missing", sessions: 0 }, uses: [], available: new Set() };
 
@@ -31,7 +31,8 @@ export function read({ home, since }) {
   const active = new Set(); // conversations with activity in the period
 
   const scratch = mkdtempSync(join(tmpdir(), "skill-profiler-"));
-  for (const name of databases) {
+  progress(0, databases.length);
+  for (const [done, name] of databases.entries()) {
     let db;
     try {
       db = new DatabaseSync(copyOf(join(root, name), scratch), { readOnly: true });
@@ -60,6 +61,7 @@ export function read({ home, since }) {
       // A database that cannot be opened or lacks the steps table counts toward "unrecognized".
     } finally {
       db?.close();
+      progress(done + 1, databases.length);
     }
   }
   rmSync(scratch, { recursive: true, force: true });
