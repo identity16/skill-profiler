@@ -93,11 +93,13 @@ export const agy = {
   userInput: (text, seconds = 1768039200) => [14, agy.encode([[1, 14], [5, [[1, [[1, seconds]]]]], [19, [[1, text]]]])],
   toolCall: (tool, args, seconds = 1768039205) =>
     [132, agy.encode([[1, 132], [5, [[1, [[1, seconds]]], [4, [[1, "call_1"], [2, tool], [3, JSON.stringify(args)]]]]]])],
-  async conversation(home, name, steps) {
+  // Antigravity keeps its databases in WAL mode; pass { wal: true } to match.
+  async conversation(home, name, steps, { wal = false } = {}) {
     const { DatabaseSync } = await import("node:sqlite");
     const dir = join(home, ".gemini", "antigravity-cli", "conversations");
     mkdirSync(dir, { recursive: true });
     const db = new DatabaseSync(join(dir, `${name}.db`));
+    if (wal) db.exec("pragma journal_mode = wal");
     db.exec("create table steps (idx integer primary key, step_type integer not null default 0, step_payload blob)");
     const insert = db.prepare("insert into steps (idx, step_type, step_payload) values (?, ?, ?)");
     steps.forEach(([type, payload], idx) => insert.run(idx, type, payload));

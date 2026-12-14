@@ -2,7 +2,8 @@
 // The format is undocumented: each step's payload is a protobuf message whose layout was found by
 // inspection. Step 14 is user input, step 132 a tool call (5.4.2 tool name, 5.4.3 JSON arguments),
 // and 5.1.1 the step's time in seconds.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { at, strings, text } from "../protobuf.mjs";
 import { readTargets } from "../readrule.mjs";
@@ -29,10 +30,11 @@ export function read({ home, since }) {
   let recognized = 0;
   const active = new Set(); // conversations with activity in the period
 
+  const scratch = mkdtempSync(join(tmpdir(), "skillstats-"));
   for (const name of databases) {
     let db;
     try {
-      db = new DatabaseSync(`file:${join(root, name)}?immutable=1`, { readOnly: true });
+      db = new DatabaseSync(copyOf(join(root, name), scratch), { readOnly: true });
       const rows = db.prepare("select idx, step_type, step_payload from steps order by idx").all();
       let turn = null;
       for (const { idx, step_type: kind, step_payload: payload } of rows) {
@@ -60,9 +62,20 @@ export function read({ home, since }) {
       db?.close();
     }
   }
+  rmSync(scratch, { recursive: true, force: true });
 
   const state = databases.length > 0 && recognized === 0 ? "unrecognized" : "ok";
   return { agent, status: { state, sessions: active.size }, uses, available: installed(home) };
+}
+
+// The CLI keeps its databases in WAL mode, and SQLite opening one creates -wal and -shm files
+// beside it even read-only. Reading a copy leaves the CLI's directory untouched; it also works
+// on Node 22.13, whose node:sqlite cannot open the immutable=1 URI that would avoid this.
+function copyOf(database, scratch) {
+  const copy = join(scratch, basename(database));
+  copyFileSync(database, copy);
+  if (existsSync(`${database}-wal`)) copyFileSync(`${database}-wal`, `${copy}-wal`); // writes not yet checkpointed
+  return copy;
 }
 
 // A read of a file named SKILL.md directly inside skills/<name>/ — the CLI records no judgment of its own.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { read } from "../src/sources/agy.mjs";
@@ -60,4 +60,13 @@ test("a read is credited to the name the skill declares, not its folder", async 
   const stats = collect([read({ home })]);
   assert.deepEqual(stats.skills.map((s) => s.name), ["deploy"]);
   assert.deepEqual(stats.neverUsed, []);
+});
+
+test("reading leaves the conversations directory as it found it", async () => {
+  const home = tempHome();
+  await a.conversation(home, "c1", [a.userInput(mention("review"))], { wal: true });
+  const dir = join(home, ".gemini", "antigravity-cli", "conversations");
+  const before = readdirSync(dir).sort();
+  assert.deepEqual(byName(home), { review: { user: 1, model: 0 } });
+  assert.deepEqual(readdirSync(dir).sort(), before);
 });
