@@ -5,17 +5,19 @@ import * as claude from "../src/sources/claude.mjs";
 import * as codex from "../src/sources/codex.mjs";
 import * as agy from "../src/sources/agy.mjs";
 import { collect } from "../src/stats.mjs";
-import { json, neverUsedList, table } from "../src/report.mjs";
+import { json, neverUsedList, sortSkills, table } from "../src/report.mjs";
 
 const SOURCES = { claude, codex, agy };
 
-const usage = `Usage: skill-profiler [--since 30d] [--agent ${Object.keys(SOURCES).join(",")}] [--all | --never-used | --json]
+const usage = `Usage: skill-profiler [--since 30d] [--agent ${Object.keys(SOURCES).join(",")}] [--sort total] [--all | --never-used | --json]
 
 Counts which agent skills were used, who called each (you or the model),
 and which installed skills were never used, from the agents' own records.
 
   --since       only uses on or after this: 30d, 12w, or a date (2026-01-31)
   --agent       comma-separated agents to read (default: all)
+  --sort        order skills by total, you, model, last-used, or name;
+                add :asc or :desc to flip (default: total, highest first)
   --all         every used skill, with each agent's counts
   --never-used  only the installed skills never used, one per line
   --json        machine-readable output`;
@@ -26,6 +28,7 @@ try {
     options: {
       since: { type: "string" },
       agent: { type: "string" },
+      sort: { type: "string" },
       json: { type: "boolean" },
       all: { type: "boolean" },
       "never-used": { type: "boolean" },
@@ -43,12 +46,18 @@ if (options.help) {
 const agents = options.agent ? options.agent.split(",").map((a) => a.trim()) : Object.keys(SOURCES);
 for (const agent of agents) if (!SOURCES[agent]) fail(`unknown agent "${agent}"`);
 const since = options.since ? parseSince(options.since) : "";
+try {
+  sortSkills([], options.sort); // checked before reading, so a typo fails fast
+} catch (error) {
+  fail(`--sort: ${error.message}`);
+}
 
 const home = process.env.SKILL_PROFILER_HOME || homedir();
 const results = [];
 for (const agent of agents) results.push(await SOURCES[agent].read({ home, since, progress: progressLine(agent) }));
 if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");
 const stats = collect(results);
+stats.skills = sortSkills(stats.skills, options.sort);
 if (options.json) console.log(json(stats, { agents, since }));
 else if (options["never-used"]) console.log(neverUsedList(stats));
 else console.log(table(stats, { agents, period: period(options.since), all: options.all }));

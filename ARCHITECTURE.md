@@ -87,7 +87,7 @@ Needed twice: to resolve a `SKILL.md` path to a skill name, and to list installe
 ## CLI
 
 ```
-npx skill-profiler [--since 30d] [--agent claude,codex,agy] [--all | --never-used | --json]
+npx skill-profiler [--since 30d] [--agent claude,codex,agy] [--sort total] [--all | --never-used | --json]
 
 last 30 days · 303 sessions · 60 skills used · 190 never used
 
@@ -105,6 +105,7 @@ sources: claude 253 sessions · codex 46 sessions · agy 4 sessions
 - Default: every agent, all available history, every installed skill. The report fits one screen: a summary line, the 15 most used skills, and counts for the rest.
 - Columns answer "called by": `you` and `model` summed across agents, the agents the skill was used in, then the last use. A one-line legend follows the table.
 - `--all`: every used skill, with `you` and `model` per agent.
+- `--sort column[:asc|desc]`: orders used skills by `total`, `you`, `model`, `last-used`, or `name`, in the table (before the top 15 are cut) and in `--json`. Names default to A→Z, the rest to highest first; ties fall back to the name. The never-used list stays alphabetical.
 - `never used`: installed skills with no record, counted per plugin (the part before `:`). `--never-used` prints just their names, one per line.
 - `sources`: sessions with activity in the period, per agent, and whether each format was recognized. Empty sessions are not counted.
 - `--json`: the same content for other tools; the caller field is `user` or `model`.

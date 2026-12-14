@@ -27,6 +27,7 @@ npx skill-profiler
 ```sh
 npx skill-profiler --since 30d          # only the last 30 days (also 12w, or 2026-01-31)
 npx skill-profiler --agent claude,codex # only these agents
+npx skill-profiler --sort last-used:asc # oldest last use first (total, you, model, last-used, name)
 npx skill-profiler --all                # every used skill, with each agent's counts
 npx skill-profiler --never-used         # only the skills never used, one per line
 npx skill-profiler --json               # the same content, for other tools
