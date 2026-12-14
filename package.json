@@ -2,6 +2,7 @@
   "name": "skillstats",
   "version": "0.1.0",
   "description": "Measure which agent skills you actually use, across Claude Code, Codex, and Antigravity CLI",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "skillstats": "bin/skillstats.mjs"

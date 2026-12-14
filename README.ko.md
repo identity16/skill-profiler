@@ -94,3 +94,7 @@ sources: claude 1 session · codex 1 session · agy 1 session
 - **스킬이 도움이 되는지 판단할 때.** skillstats는 사용을 셀 뿐 품질을 재지 않습니다. 자주 실행되는 스킬이 결과를 나쁘게 만들 수도 있습니다.
 - **에이전트가 이미 지운 기록.** 디스크에 있는 것만 읽습니다. 오래된 세션을 정리하는 에이전트라면 그 기록도 함께 사라집니다.
 - **그 밖의 에이전트.** 위 세 가지만 읽습니다. 새 기록 형식은 틀린 숫자가 아니라 `format not recognized`로 나타납니다.
+
+## 라이선스
+
+MIT — [LICENSE](./LICENSE) 참고.
