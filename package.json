@@ -1,0 +1,23 @@
+{
+  "name": "skillstats",
+  "version": "0.1.0",
+  "description": "Measure which agent skills you actually use, across Claude Code, Codex, and Antigravity CLI",
+  "type": "module",
+  "bin": {
+    "skillstats": "bin/skillstats.mjs"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/identity16/skillstats.git"
+  }
+}

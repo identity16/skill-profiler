@@ -14,5 +14,5 @@ A CLI that measures which agent skills are actually used — who invoked each on
 
 - Everything is written in English. Exception: `README.ko.md` is the Korean translation of the README — keep the two in sync when the README changes.
 - No runtime dependencies beyond Node; a new dependency is a decision, not a default.
-- Tests run with `node --test`.
+- Tests run with `npm test` (`node --test`), on synthetic fixtures only.
 - `ARCHITECTURE.md` is the design of record: sources, rules, rejected alternatives, and open decisions. Update it in the same change whenever a design decision changes.
