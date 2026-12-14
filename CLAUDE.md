@@ -16,3 +16,16 @@ A CLI that measures which agent skills are actually used — who invoked each on
 - No runtime dependencies beyond Node; a new dependency is a decision, not a default.
 - Tests run with `npm test` (`node --test`), on synthetic fixtures only.
 - `ARCHITECTURE.md` is the design of record: sources, rules, rejected alternatives, and open decisions. Update it in the same change whenever a design decision changes.
+
+## Test-driven
+
+Every change to behavior starts with a test, so each counting rule is pinned down before code depends on it.
+
+1. **Red** — write a test that states the behavior in its name and run it: it must fail, and for the reason you expect. A test that passes on the first run proves nothing; fix the test.
+2. **Green** — write the least code that makes it pass, then run the whole suite.
+3. **Refactor** — clean up with the suite green. A refactor changes no test.
+
+- **Bugs start as a failing test.** A bug found in real records is first reduced to a synthetic fixture that reproduces it (invariant 5: no real data in tests), then fixed.
+- **Test and change share one commit**, and every commit passes `npm test`, so history stays bisectable.
+- **Test through public surfaces** — a source's `read()`, `collect()`, the report functions, or the CLI — not private helpers, so tests survive refactors.
+- **New record formats need a fixture** in `test/helpers.mjs` shaped like the real entries in the fields skillstats reads, and nothing more.
