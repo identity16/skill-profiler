@@ -69,6 +69,21 @@ test("listed skills with no use are reported as never used", async () => {
   assert.deepEqual((await counts(home)).neverUsed, ["deploy", "plugin:lint"]);
 });
 
+test("a skill listed by name alone, without its description, is still installed", async () => {
+  const home = tempHome();
+  writeJsonl(transcript(home), [c.listing(["review", "plugin:lint", "deploy"], undefined, { nameOnly: ["plugin:lint", "deploy"] })]);
+  assert.deepEqual((await counts(home)).neverUsed, ["deploy", "plugin:lint", "review"]);
+});
+
+test("installed skills go by the listed name the model calls, not Claude Code's internal name", async () => {
+  const home = tempHome();
+  writeJsonl(transcript(home), [
+    c.listing(["guide", "helper"], undefined, { nameOnly: ["helper"], internalNames: ["0000:guide", "0000:helper"] }),
+    c.prompt("how do I"), c.skillCall("t1", "guide"), c.toolResult("t1", "Launching skill: guide"),
+  ]);
+  assert.deepEqual((await counts(home)).neverUsed, ["helper"]);
+});
+
 test("--since drops earlier uses and listings", async () => {
   const home = tempHome();
   writeJsonl(transcript(home), [

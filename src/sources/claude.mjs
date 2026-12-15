@@ -117,10 +117,13 @@ function text(content) {
   return content.map((part) => (typeof part === "string" ? part : part?.text ?? "")).join("");
 }
 
-// "- name: description" per line; plugin skills carry "plugin:name", so split at the first ": ".
+// One line per skill: "- name: description", or "- name" alone when Claude Code cut the
+// description to fit its size budget. Plugin skills carry "plugin:name", so split at the first ": ".
+// The attachment's `names` field is no substitute: it holds Claude Code's internal names,
+// which can differ from the name the model sees and calls.
 function listedSkills(content) {
   return String(content ?? "")
     .split("\n")
-    .map((line) => line.match(/^- (.+?): /)?.[1])
+    .map((line) => line.match(/^- (.+?)(?:: |$)/)?.[1])
     .filter(Boolean);
 }
