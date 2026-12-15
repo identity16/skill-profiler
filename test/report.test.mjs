@@ -61,3 +61,19 @@ test("a single session reads as singular", () => {
   assert.match(out[0], /^all history · 1 session ·/);
   assert.equal(out.at(-1), "sources: claude 1 session");
 });
+
+test("color paints the same text: stripping the escape codes gives the plain report", () => {
+  const strip = (s) => s.replace(/\x1b\[\d+m/g, "");
+  for (const all of [false, true]) {
+    const plain = table(stats, { agents, period: "all history", all });
+    const painted = table(stats, { agents, period: "all history", all, color: true });
+    assert.notEqual(painted, plain);
+    assert.equal(strip(painted), plain);
+  }
+});
+
+test("color marks the skill names and dims zero counts", () => {
+  const out = table(stats, { agents, period: "all history", all: true, color: true }).split("\n");
+  assert.ok(out[5].startsWith("\x1b[94mreview\x1b[0m"));
+  assert.ok(out[5].includes("\x1b[1m  2\x1b[0m\x1b[2m      0\x1b[0m"));
+});

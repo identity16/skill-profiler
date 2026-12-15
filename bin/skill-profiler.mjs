@@ -18,7 +18,9 @@ and which installed skills were never used, from the agents' own records.
   --agent       comma-separated agents to read (default: all)
   --all         every used skill, with each agent's counts
   --never-used  only the installed skills never used, one per line
-  --json        machine-readable output`;
+  --json        machine-readable output
+
+Colors show on a terminal; NO_COLOR=1 turns them off, FORCE_COLOR=1 keeps them in a pipe.`;
 
 let options;
 try {
@@ -51,7 +53,14 @@ if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");
 const stats = collect(results);
 if (options.json) console.log(json(stats, { agents, since }));
 else if (options["never-used"]) console.log(neverUsedList(stats));
-else console.log(table(stats, { agents, period: period(options.since), all: options.all }));
+else console.log(table(stats, { agents, period: period(options.since), all: options.all, color: useColor() }));
+
+// The usual switches: NO_COLOR turns color off, FORCE_COLOR turns it on for a pipe.
+function useColor() {
+  if (process.env.NO_COLOR) return false;
+  if (process.env.FORCE_COLOR) return process.env.FORCE_COLOR !== "0";
+  return Boolean(process.stdout.isTTY && process.stdout.hasColors());
+}
 
 // Reading takes seconds on a large history; on a terminal, one line shows it is moving.
 function progressLine(agent) {

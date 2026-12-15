@@ -2,6 +2,8 @@ const LABELS = { claude: "claude", codex: "codex", agy: "agy" };
 const STATE = { ok: "format ok", missing: "not found", unrecognized: "format not recognized" };
 const TOP = 15;
 const GROUPS = 3; // keeps the never-used line within a narrow terminal
+// SGR codes; dev/demo/render-svg.mjs maps the same codes to the README screenshot's colors.
+const STYLES = { strong: "1", faint: "2", meta: "90", skill: "94", agents: "35", warn: "33" };
 
 export function json(stats, { agents, since }) {
   return JSON.stringify({ since: since || null, agents, ...stats }, null, 2);
@@ -9,24 +11,31 @@ export function json(stats, { agents, since }) {
 
 // The default report fits one screen: totals per skill for the most used, and counts for the rest.
 // `all` swaps in every skill with its per-agent columns.
-export function table({ skills, neverUsed, sources }, { agents, period, all = false }) {
+// Columns are padded before they are painted: escape codes have no width on screen.
+export function table({ skills, neverUsed, sources }, { agents, period, all = false, color = false }) {
+  const paint = (style, text) => (color && text ? `\x1b[${STYLES[style]}m${text}\x1b[0m` : text);
+  const count = (n, width) => paint(n === 0 ? "faint" : "strong", String(n).padStart(width));
   const sessions = sources.reduce((sum, s) => sum + (s.state === "ok" ? s.sessions : 0), 0);
   const lines = [
-    `${period} · ${plural(sessions, "session")} · ${skills.length} skill${skills.length === 1 ? "" : "s"} used · ${neverUsed.length} never used`,
+    paint("strong", `${period} · ${plural(sessions, "session")} · ${skills.length} skill${skills.length === 1 ? "" : "s"} used · ${neverUsed.length} never used`),
     "",
   ];
 
   if (skills.length === 0) lines.push("(no recorded use)");
-  else if (all) lines.push(...perAgent(skills, agents));
-  else lines.push(...totals(skills, agents));
-  lines.push("you: /name or $name · model: loaded on its own", "");
+  else if (all) lines.push(...perAgent(skills, agents, { paint, count }));
+  else lines.push(...totals(skills, agents, { paint, count }));
+  lines.push(paint("meta", "you: /name or $name · model: loaded on its own"), "");
 
-  if (neverUsed.length) lines.push(`never used: ${plural(neverUsed.length, "skill")} (${groups(neverUsed)})`, "            --never-used to list them");
+  if (neverUsed.length)
+    lines.push(`${paint("warn", "never used:")} ${plural(neverUsed.length, "skill")} (${groups(neverUsed)})`, " ".repeat(12) + paint("meta", "--never-used to list them"));
   lines.push(
-    "sources: " +
-      sources
-        .map(({ agent, state, sessions }) => (state === "ok" ? `${LABELS[agent]} ${plural(sessions, "session")}` : `${LABELS[agent]} ${STATE[state]}`))
-        .join(" · "),
+    paint(
+      "meta",
+      "sources: " +
+        sources
+          .map(({ agent, state, sessions }) => (state === "ok" ? `${LABELS[agent]} ${plural(sessions, "session")}` : `${LABELS[agent]} ${STATE[state]}`))
+          .join(" · "),
+    ),
   );
   return lines.join("\n");
 }
@@ -35,46 +44,46 @@ export function neverUsedList({ neverUsed }) {
   return [...neverUsed].sort().join("\n");
 }
 
-function totals(skills, agents) {
+function totals(skills, agents, { paint, count }) {
   const shown = skills.slice(0, TOP);
   const nameWidth = Math.max(13, ...shown.map((s) => s.name.length)) + 2;
   const agentWidth = agents.map((a) => LABELS[a]).join(",").length + 3;
-  const lines = [" ".repeat(nameWidth) + "total    you  model   " + "agents".padEnd(agentWidth) + "last used"];
+  const lines = [" ".repeat(nameWidth) + paint("meta", "total    you  model   " + "agents".padEnd(agentWidth) + "last used")];
   for (const row of shown) {
     const c = Object.values(row.uses).reduce((sum, u) => ({ user: sum.user + u.user, model: sum.model + u.model }), { user: 0, model: 0 });
     const usedIn = agents.filter((a) => row.uses[a] && row.uses[a].user + row.uses[a].model > 0).map((a) => LABELS[a]);
     lines.push(
-      row.name.padEnd(nameWidth) +
-        String(c.user + c.model).padStart(5) +
-        String(c.user).padStart(7) +
-        String(c.model).padStart(7) +
+      paint("skill", row.name) +
+        " ".repeat(nameWidth - row.name.length) +
+        count(c.user + c.model, 5) +
+        count(c.user, 7) +
+        count(c.model, 7) +
         "   " +
-        usedIn.join(",").padEnd(agentWidth) +
-        row.lastUsed.slice(0, 10),
+        paint("agents", usedIn.join(",").padEnd(agentWidth)) +
+        paint("meta", row.lastUsed.slice(0, 10)),
     );
   }
-  if (skills.length > TOP) lines.push(`… ${skills.length - TOP} more · --all to list them`);
+  if (skills.length > TOP) lines.push(paint("meta", `… ${skills.length - TOP} more · --all to list them`));
   return lines;
 }
 
-function perAgent(skills, agents) {
+function perAgent(skills, agents, { paint, count }) {
   const nameWidth = Math.max(13, ...skills.map((s) => s.name.length)) + 2;
   const cell = 13; // "you  model" plus spacing, per agent
-  const pad = (value, width) => String(value).padStart(width);
   let header = " ".repeat(nameWidth);
   let callers = "called by  →".padEnd(nameWidth);
   for (const agent of agents) {
     header += LABELS[agent].padEnd(cell);
     callers += "you  model".padEnd(cell);
   }
-  const lines = [header.trimEnd(), callers + "last used"];
+  const lines = [paint("meta", header.trimEnd()), paint("meta", callers + "last used")];
   for (const row of skills) {
-    let line = row.name.padEnd(nameWidth);
+    let line = paint("skill", row.name) + " ".repeat(nameWidth - row.name.length);
     for (const agent of agents) {
       const c = row.uses[agent] ?? { user: 0, model: 0 };
-      line += (pad(c.user, 3) + pad(c.model, 7)).padEnd(cell);
+      line += count(c.user, 3) + count(c.model, 7) + " ".repeat(cell - 10);
     }
-    lines.push(line + row.lastUsed.slice(0, 10));
+    lines.push(line + paint("meta", row.lastUsed.slice(0, 10)));
   }
   return lines;
 }

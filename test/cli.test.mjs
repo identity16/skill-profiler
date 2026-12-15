@@ -5,7 +5,10 @@ import { test } from "node:test";
 import { claude as c, tempHome, writeJsonl } from "./helpers.mjs";
 
 const bin = new URL("../bin/skill-profiler.mjs", import.meta.url).pathname;
-const run = (home, ...args) => spawnSync(process.execPath, [bin, ...args], { env: { ...process.env, SKILL_PROFILER_HOME: home }, encoding: "utf8" });
+const { NO_COLOR, FORCE_COLOR, ...env } = process.env;
+const run = (home, ...args) => spawnSync(process.execPath, [bin, ...args], { env: { ...env, SKILL_PROFILER_HOME: home }, encoding: "utf8" });
+const runWith = (extra, home, ...args) =>
+  spawnSync(process.execPath, [bin, ...args], { env: { ...env, ...extra, SKILL_PROFILER_HOME: home }, encoding: "utf8" });
 
 const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
 
@@ -62,4 +65,13 @@ test("--never-used prints only the unused skills, one per line", () => {
   const out = run(home, "--never-used");
   assert.equal(out.status, 0);
   assert.equal(out.stdout, "idle\nplugin:spare\n");
+});
+
+test("a pipe gets no color unless FORCE_COLOR asks, and NO_COLOR wins", () => {
+  const home = homeWithUses();
+  const escape = /\x1b\[/;
+  assert.doesNotMatch(run(home).stdout, escape);
+  assert.match(runWith({ FORCE_COLOR: "1" }, home).stdout, escape);
+  assert.doesNotMatch(runWith({ FORCE_COLOR: "1", NO_COLOR: "1" }, home).stdout, escape);
+  assert.doesNotMatch(runWith({ FORCE_COLOR: "1" }, home, "--json").stdout, escape);
 });
