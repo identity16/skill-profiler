@@ -6,7 +6,7 @@
 // SKILL_PROFILER_TELEMETRY=0 always win over a stored yes.
 //
 // An event carries bucketed counts only: no skill names, paths, or
-// usernames ever leave the machine. See README "Telemetry".
+// usernames ever leave the machine. See docs/TELEMETRY.md.
 
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
