@@ -16,7 +16,7 @@ You install skills by the dozen. Some you call every day, some the model picks u
 - **What never runs.** Installed skills with no recorded use are counted per plugin, and `--never-used` lists them, so you know what to remove.
 - **Works on the past.** It reads history the agents already wrote, so the first run covers every session still on disk. No daemon, no hook, nothing to set up in advance.
 - **One table across agents.** Claude Code, Codex, and Antigravity CLI side by side, under the same rules.
-- **Read-only and local.** It opens the agents' files read-only and sends nothing anywhere unless you opt in to anonymous usage stats (see [Telemetry](#telemetry)). No runtime dependencies.
+- **Read-only and local.** It opens the agents' files read-only and sends nothing anywhere unless you opt in to anonymous usage stats (see [docs/TELEMETRY.md](./docs/TELEMETRY.md)). No runtime dependencies.
 
 ## Quick start
 
@@ -125,9 +125,7 @@ sources: claude 1 session · codex 1 session · agy 1 session
 
 ## Telemetry
 
-Off by default. On the first interactive run, skill-profiler asks once whether to send anonymous usage stats; `--telemetry` and `--no-telemetry` set the choice anytime, and `DO_NOT_TRACK=1` always wins. CI and non-interactive runs never send and never ask.
-
-An event is bucketed counts only — version, OS, Node major, which agents and flags were used, and session/skill counts as ranges (`10-49`, `200-999`, …) — plus a random install id generated on opt-in. No skill names, paths, or usernames are ever sent. The choice lives in `~/.config/skill-profiler/config.json`; opting out deletes the install id.
+Off by default. On the first interactive run, skill-profiler asks once whether to send anonymous usage stats — bucketed counts only, never skill names, paths, or usernames. `--no-telemetry` and `DO_NOT_TRACK=1` turn it off anytime. Exactly what is sent is listed in [docs/TELEMETRY.md](./docs/TELEMETRY.md).
 
 ## License
 
