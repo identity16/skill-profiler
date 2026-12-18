@@ -9,7 +9,7 @@ All parts below are decided. A part that rests on a substitute rule rather than 
 1. **Count only what a record backs.** A use counts when an agent's own on-disk record shows it. Where an agent records no judgment of its own, the substitute rule is written here and its agreement with the agent is measured.
 2. **Post hoc, nothing running.** Everything is read after the fact from files the agents already write. Nothing has to be running, or installed into an agent, before a skill is used.
 3. **Unknown is not zero.** A source that cannot be read, or whose format is not recognized, is reported as unknown — never folded into "no use".
-4. **Read-only.** The CLI writes nothing anywhere and keeps no state.
+4. **Read-only.** The CLI writes nothing anywhere and keeps no state, with one opt-in exception: anonymous telemetry (`src/telemetry.mjs`). It is off by default, asked once on an interactive run, and sends bucketed counts only — never skill names or paths. The stored choice and random install id live in `~/.config/skill-profiler/config.json`.
 
 ## Core concepts (decided)
 
