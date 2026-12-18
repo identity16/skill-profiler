@@ -1,6 +1,6 @@
 {
   "name": "skill-profiler",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Measure which agent skills you actually use, across Claude Code, Codex, and Antigravity CLI",
   "license": "MIT",
   "type": "module",
@@ -20,5 +20,16 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/identity16/skill-profiler.git"
-  }
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "antigravity",
+    "agent-skills",
+    "skills",
+    "telemetry",
+    "cli",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/identity16/skill-profiler#readme"
 }
