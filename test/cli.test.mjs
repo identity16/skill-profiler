@@ -75,3 +75,17 @@ test("a pipe gets no color unless FORCE_COLOR asks, and NO_COLOR wins", () => {
   assert.doesNotMatch(runWith({ FORCE_COLOR: "1", NO_COLOR: "1" }, home).stdout, escape);
   assert.doesNotMatch(runWith({ FORCE_COLOR: "1" }, home, "--json").stdout, escape);
 });
+
+test("--sort orders the report and its JSON", () => {
+  const home = homeWithUses();
+  assert.deepEqual(names(run(home, "--json", "--sort", "last-used").stdout), ["new", "recent", "old"]);
+  assert.deepEqual(names(run(home, "--json", "--sort", "last-used:asc").stdout), ["old", "recent", "new"]);
+  const rows = run(home, "--sort", "name:desc").stdout.split("\n").filter((l) => /^(new|old|recent) /.test(l));
+  assert.deepEqual(rows.map((l) => l.split(" ")[0]), ["recent", "old", "new"]);
+});
+
+test("a --sort it cannot read is an error, not an unsorted report", () => {
+  const out = run(tempHome(), "--sort", "popularity");
+  assert.equal(out.status, 2);
+  assert.match(out.stderr, /--sort: expected total, you, model, last-used, or name/);
+});
