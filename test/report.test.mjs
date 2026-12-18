@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { json, neverUsedList, table } from "../src/report.mjs";
+import { json, neverUsedList, sortSkills, table } from "../src/report.mjs";
 
 const use = (name, uses, lastUsed = "2026-01-10T10:00:00Z") => ({ name, uses, lastUsed });
 const stats = {
@@ -76,4 +76,26 @@ test("color marks the skill names and dims zero counts", () => {
   const out = table(stats, { agents, period: "all history", all: true, color: true }).split("\n");
   assert.ok(out[5].startsWith("\x1b[94mreview\x1b[0m"));
   assert.ok(out[5].includes("\x1b[1m  2\x1b[0m\x1b[2m      0\x1b[0m"));
+});
+
+test("skills sort by any column, in either direction, with ties broken by name", () => {
+  const rows = [
+    use("beta", { claude: { user: 3, model: 0 } }, "2026-01-05T00:00:00Z"),
+    use("alpha", { claude: { user: 0, model: 3 } }, "2026-01-09T00:00:00Z"),
+    use("gamma", { claude: { user: 1, model: 1 } }, "2026-01-01T00:00:00Z"),
+  ];
+  const order = (spec) => sortSkills(rows, spec).map((s) => s.name);
+  assert.deepEqual(order("total"), ["alpha", "beta", "gamma"]);
+  assert.deepEqual(order("total:asc"), ["gamma", "alpha", "beta"]);
+  assert.deepEqual(order("you"), ["beta", "gamma", "alpha"]);
+  assert.deepEqual(order("model"), ["alpha", "gamma", "beta"]);
+  assert.deepEqual(order("last-used"), ["alpha", "beta", "gamma"]);
+  assert.deepEqual(order("last-used:asc"), ["gamma", "beta", "alpha"]);
+  assert.deepEqual(order("name"), ["alpha", "beta", "gamma"]);
+  assert.deepEqual(order("name:desc"), ["gamma", "beta", "alpha"]);
+});
+
+test("an unknown sort column or direction is an error that names the choices", () => {
+  assert.throws(() => sortSkills([], "cost"), /expected total, you, model, last-used, or name/);
+  assert.throws(() => sortSkills([], "total:up"), /direction must be asc or desc/);
 });

@@ -1,5 +1,7 @@
 # skill-profiler
 
+[![npm downloads](https://img.shields.io/npm/dt/skill-profiler)](https://www.npmjs.com/package/skill-profiler)
+
 [English](./README.md) | 한국어
 
 > 내가 실제로 쓰는 에이전트 스킬은 무엇이고, 그걸 부른 건 나였나 모델이었나?
@@ -27,6 +29,7 @@ npx skill-profiler
 ```sh
 npx skill-profiler --since 30d          # 최근 30일만 (12w, 2026-01-31도 가능)
 npx skill-profiler --agent claude,codex # 이 에이전트만
+npx skill-profiler --sort last-used:asc # 마지막 사용이 오래된 순 (total, you, model, last-used, name)
 npx skill-profiler --all                # 사용한 스킬 전부, 에이전트별 횟수와 함께
 npx skill-profiler --never-used         # 한 번도 안 쓴 스킬만, 한 줄에 하나씩
 npx skill-profiler --json               # 같은 내용을 다른 도구용으로

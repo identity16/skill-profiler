@@ -5,6 +5,26 @@ const GROUPS = 3; // keeps the never-used line within a narrow terminal
 // SGR codes; dev/demo/render-svg.mjs maps the same codes to the README screenshot's colors.
 const STYLES = { strong: "1", faint: "2", meta: "90", skill: "94", agents: "35", warn: "33" };
 
+// Columns a report can sort by. Each reads one value per skill; names sort A→Z by default, the rest high→low.
+const SORT_KEYS = {
+  total: (row) => callers(row).user + callers(row).model,
+  you: (row) => callers(row).user,
+  model: (row) => callers(row).model,
+  "last-used": (row) => row.lastUsed,
+  name: (row) => row.name,
+};
+
+// spec is "column" or "column:asc|desc". Ties fall back to the name, so the order is stable.
+export function sortSkills(skills, spec = "total") {
+  const [column, direction = column === "name" ? "asc" : "desc"] = spec.split(":");
+  const key = SORT_KEYS[column];
+  if (!key) throw new Error(`expected ${Object.keys(SORT_KEYS).slice(0, -1).join(", ")}, or name, got "${column}"`);
+  if (direction !== "asc" && direction !== "desc") throw new Error(`direction must be asc or desc, got "${direction}"`);
+  const sign = direction === "asc" ? 1 : -1;
+  const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  return [...skills].sort((a, b) => sign * compare(key(a), key(b)) || a.name.localeCompare(b.name));
+}
+
 export function json(stats, { agents, since }) {
   return JSON.stringify({ since: since || null, agents, ...stats }, null, 2);
 }
@@ -50,7 +70,7 @@ function totals(skills, agents, { paint, count }) {
   const agentWidth = agents.map((a) => LABELS[a]).join(",").length + 3;
   const lines = [" ".repeat(nameWidth) + paint("meta", "total    you  model   " + "agents".padEnd(agentWidth) + "last used")];
   for (const row of shown) {
-    const c = Object.values(row.uses).reduce((sum, u) => ({ user: sum.user + u.user, model: sum.model + u.model }), { user: 0, model: 0 });
+    const c = callers(row);
     const usedIn = agents.filter((a) => row.uses[a] && row.uses[a].user + row.uses[a].model > 0).map((a) => LABELS[a]);
     lines.push(
       paint("skill", row.name) +
@@ -86,6 +106,10 @@ function perAgent(skills, agents, { paint, count }) {
     lines.push(line + paint("meta", row.lastUsed.slice(0, 10)));
   }
   return lines;
+}
+
+function callers(row) {
+  return Object.values(row.uses).reduce((sum, u) => ({ user: sum.user + u.user, model: sum.model + u.model }), { user: 0, model: 0 });
 }
 
 // Plugin skills are named "plugin:skill"; the rest stand alone.
