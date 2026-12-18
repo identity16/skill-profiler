@@ -16,7 +16,7 @@ You install skills by the dozen. Some you call every day, some the model picks u
 - **What never runs.** Installed skills with no recorded use are counted per plugin, and `--never-used` lists them, so you know what to remove.
 - **Works on the past.** It reads history the agents already wrote, so the first run covers every session still on disk. No daemon, no hook, nothing to set up in advance.
 - **One table across agents.** Claude Code, Codex, and Antigravity CLI side by side, under the same rules.
-- **Read-only and local.** It opens the agents' files read-only and sends nothing anywhere. No runtime dependencies.
+- **Read-only and local.** It opens the agents' files read-only and sends nothing anywhere unless you opt in to anonymous usage stats (see [docs/TELEMETRY.md](./docs/TELEMETRY.md)). No runtime dependencies.
 
 ## Quick start
 
@@ -122,6 +122,10 @@ sources: claude 1 session · codex 1 session · agy 1 session
 - **To judge whether a skill helps.** skill-profiler counts use, not quality. A skill that runs often can still make results worse.
 - **For history the agent already deleted.** It reads only what is on disk. Agents that prune old sessions take their history with them.
 - **For other agents.** Only the three above are read. A new record format shows up as `format not recognized`, not as wrong numbers.
+
+## Telemetry
+
+Off by default. On the first interactive run, skill-profiler asks once whether to send anonymous usage stats — bucketed counts only, never skill names, paths, or usernames. `--no-telemetry` and `DO_NOT_TRACK=1` turn it off anytime. Exactly what is sent is listed in [docs/TELEMETRY.md](./docs/TELEMETRY.md).
 
 ## License
 

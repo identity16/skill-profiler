@@ -6,6 +6,8 @@ import * as codex from "../src/sources/codex.mjs";
 import * as agy from "../src/sources/agy.mjs";
 import { collect } from "../src/stats.mjs";
 import { json, neverUsedList, sortSkills, table } from "../src/report.mjs";
+import { askOnce, buildEvent, readConfig, send, setChoice, telemetryState } from "../src/telemetry.mjs";
+import pkg from "../package.json" with { type: "json" };
 
 const SOURCES = { claude, codex, agy };
 
@@ -21,6 +23,8 @@ and which installed skills were never used, from the agents' own records.
   --all         every used skill, with each agent's counts
   --never-used  only the installed skills never used, one per line
   --json        machine-readable output
+  --telemetry   opt in to anonymous usage stats (bucketed counts only)
+  --no-telemetry  opt out; also DO_NOT_TRACK=1
 
 Colors show on a terminal; NO_COLOR=1 turns them off, FORCE_COLOR=1 keeps them in a pipe.`;
 
@@ -34,6 +38,8 @@ try {
       json: { type: "boolean" },
       all: { type: "boolean" },
       "never-used": { type: "boolean" },
+      telemetry: { type: "boolean" },
+      "no-telemetry": { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   }));
@@ -63,6 +69,8 @@ stats.skills = sortSkills(stats.skills, options.sort);
 if (options.json) console.log(json(stats, { agents, since }));
 else if (options["never-used"]) console.log(neverUsedList(stats));
 else console.log(table(stats, { agents, period: period(options.since), all: options.all, color: useColor() }));
+
+await telemetry(stats);
 
 // The usual switches: NO_COLOR turns color off, FORCE_COLOR turns it on for a pipe.
 function useColor() {
@@ -99,4 +107,25 @@ function parseSince(value) {
 function fail(message) {
   console.error(`skill-profiler: ${message}\n\n${usage}`);
   process.exit(2);
+}
+
+// Opt-in only: ask once on an interactive table run, then send bucketed
+// counts. Machine-readable output is never interrupted by a prompt.
+async function telemetry(stats) {
+  if (options.telemetry) setChoice(home, true);
+  if (options["no-telemetry"]) setChoice(home, false);
+  let state = telemetryState(home);
+  if (state === "off") return;
+  if (state === "ask") {
+    if (options.json || options["never-used"] || !process.stdin.isTTY || !process.stderr.isTTY) return;
+    const config = await askOnce(home);
+    if (!config.telemetry) return;
+    state = "on";
+  }
+  let config = readConfig(home);
+  if (!config?.install_id) config = setChoice(home, true);
+  const flags = ["since", "agent", "sort", "all", "never-used", "json"]
+    .filter((name) => options[name] !== undefined && options[name] !== false)
+    .map((name) => `--${name}`);
+  await send(buildEvent(stats, { agents, flags, version: pkg.version, installId: config.install_id }));
 }
