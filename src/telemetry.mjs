@@ -13,8 +13,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
-// Set to the deployed Worker URL before release; empty disables sending.
-export const ENDPOINT = process.env.SKILL_PROFILER_TELEMETRY_URL || "";
+export const ENDPOINT =
+  process.env.SKILL_PROFILER_TELEMETRY_URL ||
+  "https://skill-profiler-telemetry.identity16.workers.dev/event";
 
 export function configPath(home) {
   const base = process.env.XDG_CONFIG_HOME && !process.env.SKILL_PROFILER_HOME
