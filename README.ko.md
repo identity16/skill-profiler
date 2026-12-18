@@ -1,5 +1,7 @@
 # skill-profiler
 
+[![npm downloads](https://img.shields.io/npm/dt/skill-profiler)](https://www.npmjs.com/package/skill-profiler)
+
 [English](./README.md) | 한국어
 
 > 내가 실제로 쓰는 에이전트 스킬은 무엇이고, 그걸 부른 건 나였나 모델이었나?
@@ -98,6 +100,7 @@ sources: claude 1 session · codex 1 session · agy 1 session
 - `agents`는 그 스킬을 쓴 에이전트입니다. `last used`는 그중 가장 최근 사용일입니다.
 - `never used`는 기간 안에 사용 기록이 없는 설치된 스킬을 플러그인별(이름의 `:` 앞부분)로 셉니다. 목록은 `--never-used`로 봅니다.
 - 읽는 동안 터미널에 진행 표시 줄이 나오며, 출력에는 포함되지 않습니다.
+- 터미널에서는 색이 들어갑니다. `NO_COLOR=1`이면 색을 끄고, `FORCE_COLOR=1`이면 파이프로 보내도 색을 유지합니다.
 - `sources`는 에이전트별로 기간 안에 활동이 있었던 세션 수, 또는 읽지 못한 이유(`not found`, `format not recognized`)입니다.
 
 `--json`은 같은 내용을 담으며, 호출 주체는 `user` 또는 `model`입니다:

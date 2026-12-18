@@ -35,9 +35,15 @@ export const claude = {
     type: "user", uuid: `u${++n}`, sessionId: "s1", timestamp: at,
     message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: text }] },
   }),
-  listing: (names, at = "2026-01-10T09:59:00Z") => ({
+  // Over its size budget, Claude Code lists some skills by name alone.
+  // `names` holds Claude Code's internal names, which can differ from the listed ones.
+  listing: (names, at = "2026-01-10T09:59:00Z", { nameOnly = [], internalNames = names } = {}) => ({
     type: "attachment", uuid: `u${++n}`, sessionId: "s1", timestamp: at,
-    attachment: { type: "skill_listing", content: names.map((name) => `- ${name}: does a thing`).join("\n") },
+    attachment: {
+      type: "skill_listing",
+      content: names.map((name) => (nameOnly.includes(name) ? `- ${name}` : `- ${name}: does a thing`)).join("\n"),
+      names: internalNames,
+    },
   }),
 };
 

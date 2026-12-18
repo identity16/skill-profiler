@@ -109,6 +109,7 @@ sources: claude 253 sessions · codex 46 sessions · agy 4 sessions
 - `never used`: installed skills with no record, counted per plugin (the part before `:`). `--never-used` prints just their names, one per line.
 - `sources`: sessions with activity in the period, per agent, and whether each format was recognized. Empty sessions are not counted.
 - `--json`: the same content for other tools; the caller field is `user` or `model`.
+- Color: on a terminal only, off with `NO_COLOR`, forced with `FORCE_COLOR`; `--json` and `--never-used` stay plain. Columns are padded before they are painted, so stripping the escape codes gives exactly the plain report. The README screenshot is rendered from the CLI's own escape codes (`dev/demo/render-svg.mjs`), so the image cannot show colors the terminal does not.
 
 ## Rejected alternatives
 

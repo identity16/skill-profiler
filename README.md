@@ -1,5 +1,7 @@
 # skill-profiler
 
+[![npm downloads](https://img.shields.io/npm/dt/skill-profiler)](https://www.npmjs.com/package/skill-profiler)
+
 English | [한국어](./README.ko.md)
 
 > Which agent skills do you actually use, and did you call them or did the model?
@@ -98,6 +100,7 @@ sources: claude 1 session · codex 1 session · agy 1 session
 - `agents` names the agents a skill was used in. `last used` is the latest use across them.
 - `never used` counts installed skills with no use in the period, per plugin (the part before `:` in a name). `--never-used` lists them.
 - While reading, a progress line shows on the terminal; it is not part of the output.
+- On a terminal the report is colored. `NO_COLOR=1` turns colors off; `FORCE_COLOR=1` keeps them in a pipe.
 - `sources` says how many sessions had activity in the period, per agent, or why an agent could not be read (`not found`, `format not recognized`).
 
 `--json` carries the same content; the caller is `user` or `model`:
