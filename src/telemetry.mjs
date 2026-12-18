@@ -88,18 +88,18 @@ export async function send(event, endpoint = ENDPOINT) {
   }
 }
 
-// Asks once, on stderr so stdout stays clean. Default is no.
+// Asks once, on stderr so stdout stays clean. Default is yes; only an explicit no declines.
 export async function askOnce(home, input = process.stdin, output = process.stderr) {
   const rl = createInterface({ input, output });
   const answer = await new Promise((resolve) =>
     rl.question(
       "\nSend anonymous usage stats? Bucketed counts only — no skill names, paths, or usernames.\n" +
-        "You can change this anytime with --telemetry / --no-telemetry. [y/N] ",
+        "You can change this anytime with --telemetry / --no-telemetry. [Y/n] ",
       resolve
     )
   );
   rl.close();
-  const yes = /^y(es)?$/i.test(answer.trim());
+  const yes = !/^n(o)?$/i.test(answer.trim());
   const config = yes ? { telemetry: true, install_id: randomUUID() } : { telemetry: false };
   writeConfig(home, config);
   return config;

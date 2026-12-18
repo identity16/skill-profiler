@@ -7,7 +7,7 @@ actually use it, which agents they read, and which flags matter. It is
 ## Opting in and out
 
 - On the first interactive run, skill-profiler asks once, on stderr.
-  The default answer is no, and the question never appears in `--json`,
+  Pressing Enter accepts; answering `n` declines. The question never appears in `--json`,
   `--never-used`, piped, or CI runs.
 - `--telemetry` opts in, `--no-telemetry` opts out, anytime.
 - `DO_NOT_TRACK=1`, `CI`, and `SKILL_PROFILER_TELEMETRY=0` always win
