@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
-import { buildEvent, bucket, readConfig, send, setChoice, telemetryState } from "../src/telemetry.mjs";
+import { askOnce, buildEvent, bucket, readConfig, send, setChoice, telemetryState } from "../src/telemetry.mjs";
+import { PassThrough } from "node:stream";
 import { tempHome } from "./helpers.mjs";
 
 const stats = {
@@ -62,4 +63,19 @@ test("send posts the event and swallows failures", async () => {
   server.close();
   assert.equal(await send(event, "http://127.0.0.1:1/event"), false);
   assert.equal(await send(event, ""), false);
+});
+
+test("the first-run prompt defaults to yes; only an explicit no declines", async () => {
+  const answer = async (text) => {
+    const home = tempHome();
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const pending = askOnce(home, input, output);
+    input.end(text + "\n");
+    return (await pending).telemetry;
+  };
+  assert.equal(await answer(""), true);
+  assert.equal(await answer("y"), true);
+  assert.equal(await answer("n"), false);
+  assert.equal(await answer("no"), false);
 });
