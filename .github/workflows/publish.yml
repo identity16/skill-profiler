@@ -22,7 +22,20 @@ jobs:
       - name: Tag matches package.json
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - run: npm test
-      - run: npm publish --access public
-      - run: gh release create "$GITHUB_REF_NAME" --generate-notes
+      - name: Publish to npm (skip if this version already exists)
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if npm view "skill-profiler@$version" version >/dev/null 2>&1; then
+            echo "skill-profiler@$version already on npm; skipping publish."
+          else
+            npm publish --access public
+          fi
+      - name: Create GitHub release (skip if it already exists)
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; skipping."
+          else
+            gh release create "$GITHUB_REF_NAME" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
